@@ -1,30 +1,31 @@
-SỔ SỰ KIỆN — HƯỚNG DẪN TRIỂN KHAI
-=================================
-1. Tạo dự án tại https://supabase.com/dashboard
-2. Trong SQL Editor, tạo query mới và chạy toàn bộ schema.sql.
-3. Vào Authentication > URL Configuration, đặt Site URL là địa chỉ trang web.
-4. Authentication > Providers > Email: bật đăng nhập bằng email/password.
-5. Lấy Project URL và Publishable key trong trang cấu hình Supabase.
-6. Mở Cài đặt của Sổ Sự Kiện, điền URL + key và lưu cấu hình.
-7. Đăng ký, xác minh email nếu được yêu cầu, rồi đăng nhập.
-8. Kiểm tra thao tác tạo/sửa/xóa trên tài khoản thử nghiệm. Kiểm tra hai
-   tài khoản riêng biệt không truy cập được dữ liệu của nhau.
+SỔ SỰ KIỆN v1.1 — TRIỂN KHAI ĐA THIẾT BỊ
+=========================================
+Nếu dùng v1.0: giải nén bản v1.1 vào repo đang có, chép đè file tương ứng;
+giữ thư mục .git và database cũ, không cần tạo lại bảng nếu schema đã chạy.
 
-CHỈ dùng Publishable key hoặc anon key. Không dùng Secret key,
-service_role key, token phiên đăng nhập hay mật khẩu trong mã nguồn.
+1. Tạo dự án tại https://supabase.com/dashboard nếu chưa có.
+2. Chạy schema.sql trong SQL Editor. Nếu đã chạy v1.0, giữ nguyên bảng.
+3. Authentication > URL Configuration: đặt Site URL là địa chỉ website mới.
+4. Bật Email/password trong Authentication > Providers.
+5. Lấy Project URL + Publishable key (KHÔNG dùng secret hay service_role).
+6. Nếu dist/supabase-config.js đã được điền cấu hình đúng thì bỏ qua bước này.
+   Nếu chưa: GitHub repo > Settings > Secrets and variables > Actions > Variables:
+   tạo hai Repository Variables SUPABASE_URL và SUPABASE_PUBLISHABLE_KEY.
+   Hoặc sửa dist/supabase-config.js, đặt DEFAULT_SUPABASE thành
+   {url: "https://YOUR-REF.supabase.co", key: "sb_publishable_..."}.
+7. Bật GitHub Pages: Settings > Pages > Source > GitHub Actions.
+8. Commit/push lên main. Workflow mới tự tạo cấu hình mặc định từ biến
+   và kiểm thử trước khi deploy. Nếu thiếu cấu hình, workflow báo lỗi rõ ràng.
+   Khi thay đổi biến, chạy Actions > Deploy GitHub Pages > Run workflow.
+9. Mở URL web trên máy mới: chỉ cần đăng nhập cùng tài khoản Supabase.
+   Nếu đăng ký mới, xác minh email trước khi đăng nhập (tùy dự án).
+10. Kiểm tra hai tài khoản khác nhau không truy cập được dữ liệu của nhau.
 
-GIT / GITHUB
-Dự án gồm dist/ (HTML/CSS/JS), supabase/schema.sql, tests/ và README.md.
-Tạo repo GitHub của bạn và đưa source code lên:
-git init -b main
-git add .
-git commit -m "Initial release"
-git remote add github https://github.com/YOUR-USERNAME/so-su-kien.git
-git push -u github main
-Nếu đã là Git repo, chỉ thêm remote github rồi push.
-Để bật GitHub Pages, dùng Settings > Pages > Source > GitHub Actions;
-workflow có sẵn trong repo. Chạy thử local: python3 -m http.server 8000 --directory dist
-rồi mở http://localhost:8000.
+CHỈ sử dụng Publishable/anon key. Không để Secret/service_role key,
+token phiên hoặc mật khẩu trong mã nguồn. RLS quyết định quyền dữ liệu.
+Các thiết lập local v1.0 không ghi đè kết nối mặc định v1.1.
+Sự kiện cục bộ không tự động đẩy lên đám mây, có thể nhập có xác nhận.
 
-Chế độ dùng thử lưu cục bộ; Supabase chỉ hoạt động sau khi cấu hình và đăng nhập.
-Xuất/nhập JSON để sao lưu. Không lưu bản sao dữ liệu cá nhân trong Git.
+GitHub Pages chỉ cần deploy thư mục dist. Chạy local:
+python3 -m http.server 8000 --directory dist; mở http://localhost:8000
+Kiểm thử: npm test

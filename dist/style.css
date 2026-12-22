@@ -4,3 +4,19 @@
 @media(max-width:1050px){.app{grid-template-columns:210px minmax(0,1fr)}.sidebar{padding:24px 12px}.topbar{padding:0 22px}#content{padding:24px 22px 40px}.dashboard{grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);gap:14px}.stats{gap:10px}.stat{padding:15px}.stat-icon{width:38px;height:38px}.event-row{gap:9px}.event-arrow{display:none}.tag{font-size:10px}.panel-head{padding:17px}.events{padding:0 17px 8px}.next-card{padding:18px}.calendar-body{padding:0 14px 16px}.countdown{width:78px;height:90px}.countdown strong{font-size:32px}}
 @media(max-width:850px){.app{display:block}.sidebar{position:fixed;inset:0 auto 0 0;width:250px;transform:translateX(-100%);transition:transform .2s;box-shadow:5px 0 30px #164d3422}.sidebar.open{transform:translateX(0)}.overlay:not([hidden]){display:block;position:fixed;inset:0;background:#163c2c55;z-index:19}.mobile-menu{display:inline-grid}.topbar{height:68px;padding:0 18px}.cloud-pill{display:none}#content{padding:24px 18px 36px}.dashboard{grid-template-columns:minmax(0,1.3fr) minmax(245px,1fr)}.settings-grid{grid-template-columns:1fr}.greeting h1,.heading h1{font-size:30px}}
 @media(max-width:620px){.topbar{padding:0 12px;gap:8px}.top-left,.top-actions{gap:7px}.top-actions #settingsBtn{display:none}.topbar .primary{padding:9px 12px}.mobile-menu{width:34px;height:34px;min-width:34px;font-size:18px}#breadcrumb{font-size:13px}#content{padding:22px 13px 35px}.greeting{align-items:flex-start;display:block;margin-bottom:17px}.greeting h1,.heading h1{font-size:28px}.today-date{margin-top:12px}.demo-banner{font-size:12px;align-items:flex-start;gap:6px;padding:11px}.stats{gap:8px;margin-bottom:16px}.stat{min-height:115px;display:flex;flex-direction:column;align-items:flex-start;position:relative;padding:11px}.stat small{font-size:11px}.stat strong{font-size:27px;margin:4px 0}.stat .hint{font-size:10px}.stat-icon{position:absolute;right:9px;bottom:8px;opacity:.8;width:27px;height:27px;font-size:17px;border-radius:7px}.dashboard{grid-template-columns:1fr;gap:16px}.left-col,.right-col{gap:16px}.next-card{min-height:163px}.panel-head h2{font-size:17px}.toolbar select{flex:1;min-width:0}.calendar-body{padding:0 16px 16px}.full-calendar .calendar-body{padding:0 10px 16px}.full-calendar .cal-grid{gap:3px}.full-calendar .cal-day{height:47px;padding:5px;font-size:13px}.full-calendar .cal-day .marks{bottom:5px}.settings-card{padding:17px}dialog{padding:19px}.field label{font-size:13px}.event-row{padding:13px 0}.event-name{font-size:14px}.tag{white-space:normal;text-align:center;max-width:83px}.tag .dot{display:none}.date-tile{min-width:42px}.fields{gap:10px}}
+/* v1.1: dedicated sign-in for a deployment with embedded configuration. */
+.app.auth-only{display:block;min-height:100dvh;background:#f7f8f5}
+.auth-only .sidebar,.auth-only .topbar{display:none!important}
+.auth-only #content{padding:24px 16px;max-width:none}
+.login-shell{min-height:calc(100dvh - 48px);display:grid;place-items:center}
+.login-card{width:min(100%,440px);padding:36px}
+.login-brand{display:flex;gap:12px;align-items:center;color:#193b30;font-size:21px;font-weight:750;letter-spacing:-.5px;margin-bottom:30px}
+.login-brand small{font-weight:600;font-size:12px;margin-left:6px;color:#718579}
+.login-card h1{font-size:31px;letter-spacing:-1px;margin:0 0 8px;color:#223c30}
+.login-card>p{color:#6b8171;line-height:1.6;margin:0 0 24px;font-size:15px}
+.login-ready{display:flex;align-items:center;gap:8px;background:#eaf3ed;border:1px solid #dbe9df;color:#406b50;border-radius:8px;padding:12px;margin:0 0 23px;font-size:14px}
+.login-ready .status-dot{background:#32a675}
+.login-submit{width:100%;padding:12px;margin-top:9px;font-size:15px}
+.login-card .login-foot{font-size:13px;margin:22px 0 0;text-align:center}
+.login-links{font-size:13px;text-align:center;margin-top:18px}
+@media(max-width:440px){.login-card{padding:24px}.auth-only #content{padding:12px}.login-shell{min-height:calc(100dvh - 24px)}}

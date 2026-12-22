@@ -1,3 +1,4 @@
+import {DEFAULT_SUPABASE} from "./supabase-config.js";
 const CONFIG_KEY="so-su-kien.supabase.v1",SESSION_KEY="so-su-kien.session.v1";
 const safeParse=(s,fallback)=>{try{return JSON.parse(s)||fallback}catch{return fallback}};
 export function validateConfig(url,key){
@@ -10,12 +11,23 @@ export function validateConfig(url,key){
  return {url:parsed.origin,key};
 }
 export class Cloud {
- constructor(){this.config=safeParse(localStorage.getItem(CONFIG_KEY),null);this.session=safeParse(sessionStorage.getItem(SESSION_KEY),null);if(this.session?.url!==this.config?.url)this.session=null;this.refreshing=null;}
- setConfig(url,key){const config=validateConfig(url,key);if(this.config?.url!==config.url||this.config?.key!==config.key)this.clearSession();localStorage.setItem(CONFIG_KEY,JSON.stringify(config));this.config=config}
- clearConfig(){this.clearSession();localStorage.removeItem(CONFIG_KEY);this.config=null}
+ constructor({defaultConfig=DEFAULT_SUPABASE,local=globalThis.localStorage,session=globalThis.sessionStorage}={}){
+  this.localStore=local;this.sessionStore=session;
+  // Deployment config is authoritative. Old per-device settings can never redirect it.
+  this.defaultConfig=defaultConfig?validateConfig(defaultConfig.url,defaultConfig.key):null;
+  const stored=safeParse(local.getItem(CONFIG_KEY),null);
+  let legacy=null;try{if(stored)legacy=validateConfig(stored.url,stored.key)}catch{}
+  this.config=this.defaultConfig||legacy;
+  this.session=safeParse(session.getItem(SESSION_KEY),null);
+  if(this.session&&(this.session.url!==this.config?.url||!this.session.access_token||!this.session.refresh_token||!this.session.user?.id)) this.clearSession();
+  this.refreshing=null;
+ }
+ get managed(){return Boolean(this.defaultConfig)}
+ setConfig(url,key){if(this.managed)throw new Error("Kết nối do quản trị viên cấu hình.");const config=validateConfig(url,key);if(this.config?.url!==config.url||this.config?.key!==config.key)this.clearSession();this.localStore.setItem(CONFIG_KEY,JSON.stringify(config));this.config=config}
+ clearConfig(){if(this.managed)throw new Error("Kết nối mặc định không thể thay đổi trên thiết bị.");this.clearSession();this.localStore.removeItem(CONFIG_KEY);this.config=null}
  get user(){return this.session?.user||null}
- clearSession(){this.session=null;sessionStorage.removeItem(SESSION_KEY)}
- setSession(s){if(!s.access_token||!s.refresh_token||!s.user?.id)throw new Error("Phiên đăng nhập không hợp lệ.");this.session={url:this.config.url,access_token:s.access_token,refresh_token:s.refresh_token,user:{id:s.user.id,email:s.user.email},expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600)};sessionStorage.setItem(SESSION_KEY,JSON.stringify(this.session))}
+ clearSession(){this.session=null;this.sessionStore.removeItem(SESSION_KEY)}
+ setSession(s){if(!s.access_token||!s.refresh_token||!s.user?.id)throw new Error("Phiên đăng nhập không hợp lệ.");this.session={url:this.config.url,access_token:s.access_token,refresh_token:s.refresh_token,user:{id:s.user.id,email:s.user.email},expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600)};this.sessionStore.setItem(SESSION_KEY,JSON.stringify(this.session))}
  async request(path,{method="GET",body,auth=false,headers={},retried=false}={}){
   if(!this.config)throw new Error("Chưa cấu hình Supabase.");
   if(auth)await this.ensureSession();
