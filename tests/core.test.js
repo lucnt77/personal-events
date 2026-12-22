@@ -1,0 +1,11 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {dateKey,dayDiff,annualDate,nextDate,occursOn,calendarCells,normalizeEvent,escapeHTML,validDate,seedDemo} from "../dist/core.js";
+import {validateConfig} from "../dist/cloud.js";
+let base={title:"Sinh nhật",event_date:"2024-02-29",category:"birthday",recurrence:"yearly"};
+test("day difference across months and leap years",()=>{assert.equal(dayDiff("2024-03-01","2024-02-28"),2);assert.equal(dayDiff("2025-01-01","2024-12-31"),1);assert.equal(dayDiff("2024-12-30","2024-12-31"),-1)});
+test("annual recurrence and leap-day rule",()=>{assert.equal(annualDate("2024-02-29",2025),"2025-02-28");assert.equal(nextDate(base,"2025-02-28"),"2025-02-28");assert.equal(nextDate(base,"2025-03-01"),"2026-02-28");assert.equal(nextDate(base,"2023-02-28"),"2024-02-29");assert.equal(occursOn(base,"2023-02-28"),false);assert.equal(occursOn(base,"2028-02-29"),true)});
+test("calendar uses Monday and contains 42 cells",()=>{const cells=calendarCells(2026,11);assert.equal(cells.length,42);assert.equal(cells[0].key,"2026-11-30");assert.equal(cells.filter(x=>!x.out).length,31);assert.equal(cells.at(-1).key,"2027-01-10")});
+test("event validation",()=>{assert.equal(normalizeEvent({...base,event_time:"09:30:00"}).event_time,"09:30");assert.equal(validDate("2025-02-29"),false);assert.throws(()=>normalizeEvent({...base,event_date:"2025-02-29"}));assert.throws(()=>normalizeEvent({...base,title:"  "}));assert.throws(()=>normalizeEvent({...base,event_time:"25:00"}));assert.throws(()=>normalizeEvent({...base,category:"constructor"}));});
+test("escape user-controlled HTML",()=>{assert.equal(escapeHTML('<img onerror="x">'),"&lt;img onerror=&quot;x&quot;&gt;")});
+test("public key restriction",()=>{assert.equal(validateConfig("https://abcd.supabase.co/","sb_publishable_fakekey").url,"https://abcd.supabase.co");assert.throws(()=>validateConfig("https://evil.com", "sb_publishable_fakekey"));assert.throws(()=>validateConfig("https://abcd.supabase.co","sb_secret_notallowed"));let jwt=role=>"x."+Buffer.from(JSON.stringify({role})).toString("base64url")+".x";assert.equal(validateConfig("https://abcd.supabase.co",jwt("anon")).key,jwt("anon"));assert.throws(()=>validateConfig("https://abcd.supabase.co",jwt("service_role")))});

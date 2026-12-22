@@ -1,0 +1,30 @@
+SỔ SỰ KIỆN — HƯỚNG DẪN TRIỂN KHAI
+=================================
+1. Tạo dự án tại https://supabase.com/dashboard
+2. Trong SQL Editor, tạo query mới và chạy toàn bộ schema.sql.
+3. Vào Authentication > URL Configuration, đặt Site URL là địa chỉ trang web.
+4. Authentication > Providers > Email: bật đăng nhập bằng email/password.
+5. Lấy Project URL và Publishable key trong trang cấu hình Supabase.
+6. Mở Cài đặt của Sổ Sự Kiện, điền URL + key và lưu cấu hình.
+7. Đăng ký, xác minh email nếu được yêu cầu, rồi đăng nhập.
+8. Kiểm tra thao tác tạo/sửa/xóa trên tài khoản thử nghiệm. Kiểm tra hai
+   tài khoản riêng biệt không truy cập được dữ liệu của nhau.
+
+CHỈ dùng Publishable key hoặc anon key. Không dùng Secret key,
+service_role key, token phiên đăng nhập hay mật khẩu trong mã nguồn.
+
+GIT / GITHUB
+Dự án gồm dist/ (HTML/CSS/JS), supabase/schema.sql, tests/ và README.md.
+Tạo repo GitHub của bạn và đưa source code lên:
+git init -b main
+git add .
+git commit -m "Initial release"
+git remote add github https://github.com/YOUR-USERNAME/so-su-kien.git
+git push -u github main
+Nếu đã là Git repo, chỉ thêm remote github rồi push.
+Để bật GitHub Pages, dùng Settings > Pages > Source > GitHub Actions;
+workflow có sẵn trong repo. Chạy thử local: python3 -m http.server 8000 --directory dist
+rồi mở http://localhost:8000.
+
+Chế độ dùng thử lưu cục bộ; Supabase chỉ hoạt động sau khi cấu hình và đăng nhập.
+Xuất/nhập JSON để sao lưu. Không lưu bản sao dữ liệu cá nhân trong Git.

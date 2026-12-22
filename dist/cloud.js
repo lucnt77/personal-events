@@ -1,0 +1,42 @@
+const CONFIG_KEY="so-su-kien.supabase.v1",SESSION_KEY="so-su-kien.session.v1";
+const safeParse=(s,fallback)=>{try{return JSON.parse(s)||fallback}catch{return fallback}};
+export function validateConfig(url,key){
+ let parsed;try{parsed=new URL(url.trim())}catch{throw new Error("Project URL không hợp lệ.")}
+ if(parsed.protocol!=="https:"||!/^([a-z0-9-]+)\.supabase\.co$/.test(parsed.hostname)||parsed.username||parsed.password||parsed.port||parsed.pathname!=="/"||parsed.search||parsed.hash)throw new Error("Dùng Project URL dạng https://project-ref.supabase.co.");
+ key=key.trim();
+ if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)){
+  try{const role=JSON.parse(atob(key.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).role;if(role!=="anon")throw 0}catch{throw new Error("Chỉ sử dụng Publishable key hoặc anon key. Không dùng Secret/Service role key.")}
+ }
+ return {url:parsed.origin,key};
+}
+export class Cloud {
+ constructor(){this.config=safeParse(localStorage.getItem(CONFIG_KEY),null);this.session=safeParse(sessionStorage.getItem(SESSION_KEY),null);if(this.session?.url!==this.config?.url)this.session=null;this.refreshing=null;}
+ setConfig(url,key){const config=validateConfig(url,key);if(this.config?.url!==config.url||this.config?.key!==config.key)this.clearSession();localStorage.setItem(CONFIG_KEY,JSON.stringify(config));this.config=config}
+ clearConfig(){this.clearSession();localStorage.removeItem(CONFIG_KEY);this.config=null}
+ get user(){return this.session?.user||null}
+ clearSession(){this.session=null;sessionStorage.removeItem(SESSION_KEY)}
+ setSession(s){if(!s.access_token||!s.refresh_token||!s.user?.id)throw new Error("Phiên đăng nhập không hợp lệ.");this.session={url:this.config.url,access_token:s.access_token,refresh_token:s.refresh_token,user:{id:s.user.id,email:s.user.email},expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600)};sessionStorage.setItem(SESSION_KEY,JSON.stringify(this.session))}
+ async request(path,{method="GET",body,auth=false,headers={},retried=false}={}){
+  if(!this.config)throw new Error("Chưa cấu hình Supabase.");
+  if(auth)await this.ensureSession();
+  const h={apikey:this.config.key,"Content-Type":"application/json",...headers};
+  if(auth)h.Authorization="Bearer "+this.session.access_token;
+  let response;try{response=await fetch(this.config.url+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)})}catch(err){throw new Error("Không thể kết nối Supabase. Kiểm tra Internet và Project URL.")}
+  let data=null;try{data=await response.json()}catch{}
+  if(!response.ok){
+   if(auth&&response.status===401&&!retried){await this.refresh();return this.request(path,{method,body,auth,headers,retried:true})}
+   throw new Error(data?.msg||data?.message||data?.error_description||data?.error||"Supabase lỗi HTTP "+response.status);
+  }return data;
+ }
+ async ensureSession(){if(!this.session)throw new Error("Vui lòng đăng nhập.");if(this.session.expires_at<Math.floor(Date.now()/1000)+30)await this.refresh()}
+ async refresh(){if(this.refreshing)return this.refreshing;if(!this.session)throw new Error("Phiên đã hết hạn. Vui lòng đăng nhập.");
+  this.refreshing=(async()=>{const data=await this.request("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token:this.session.refresh_token}});this.setSession(data)})().finally(()=>{this.refreshing=null});
+  return this.refreshing}
+ async signIn(email,password){const data=await this.request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}});this.setSession(data)}
+ async signUp(email,password){const data=await this.request("/auth/v1/signup",{method:"POST",body:{email,password}});if(data?.access_token){this.setSession(data);return true}return false}
+ async logout(){try{if(this.session)await this.request("/auth/v1/logout",{method:"POST",auth:true})}finally{this.clearSession()}}
+ async list(){const all=[];for(let offset=0;;offset+=500){const rows=await this.request("/rest/v1/personal_events?select=*&order=id&limit=500&offset="+offset,{auth:true});if(!Array.isArray(rows))throw new Error("Không thể đọc bảng personal_events.");all.push(...rows);if(rows.length<500)return all}}
+ async save(event,id){const update=Boolean(id), path="/rest/v1/personal_events"+(update?"?id=eq."+encodeURIComponent(id):"");const data=await this.request(path,{method:update?"PATCH":"POST",auth:true,headers:{Prefer:"return=representation"},body:update?event:{...event,user_id:this.user.id}});if(!Array.isArray(data)||data.length!==1)throw new Error("Không thể lưu sự kiện. Kiểm tra quyền truy cập.");return data[0]}
+ async delete(id){const rows=await this.request("/rest/v1/personal_events?id=eq."+encodeURIComponent(id),{method:"DELETE",auth:true,headers:{Prefer:"return=representation"}});if(!Array.isArray(rows)||rows.length!==1)throw new Error("Không tìm thấy sự kiện hoặc không có quyền xóa.")}
+ async import(rows){if(!rows.length)return [];const data=await this.request("/rest/v1/personal_events",{method:"POST",auth:true,headers:{Prefer:"return=representation"},body:rows.map(e=>({...e,user_id:this.user.id}))});if(!Array.isArray(data)||data.length!==rows.length)throw new Error("Không thể nhập đầy đủ sự kiện.");return data}
+}

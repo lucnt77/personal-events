@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f8f5"><meta name="description" content="Lịch và sổ lưu trữ sự kiện cá nhân">
+<title>Sổ Sự Kiện</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="#home"><div class="brand-icon"><span>✦</span></div><div><strong>Sổ Sự Kiện</strong><small>Không gian của bạn</small></div></a>
+  <nav aria-label="Điều hướng">
+    <div class="nav-caption">KHÔNG GIAN</div>
+    <button class="nav-item active" data-view="home"><span class="ico">⌂</span>Tổng quan</button>
+    <button class="nav-item" data-view="calendar"><span class="ico">▦</span>Lịch sự kiện</button>
+    <button class="nav-item" data-view="all"><span class="ico">☷</span>Tất cả sự kiện</button>
+    <button class="nav-item" data-view="upcoming"><span class="ico">◴</span>Sắp tới</button>
+    <button class="nav-item" data-view="past"><span class="ico">◷</span>Đã qua</button>
+    <div class="nav-caption second">DANH MỤC</div>
+    <div id="categoryNav"></div>
+  </nav>
+  <div class="sidebar-bottom">
+    <button class="nav-item" data-view="settings"><span class="ico">⚙</span>Cài đặt</button>
+    <div class="account"><div class="avatar" id="avatar">CN</div><div class="account-info"><strong id="accountName">Cá nhân</strong><small id="accountMode">Dùng thử trên thiết bị</small></div></div>
+  </div>
+</aside>
+<main class="main">
+  <header class="topbar">
+    <div class="top-left"><button id="menuBtn" class="icon-btn mobile-menu" aria-label="Mở menu">☰</button><div id="breadcrumb">Tổng quan</div></div>
+    <div class="top-actions"><div class="cloud-pill" id="cloudStatus"><span class="status-dot"></span><span>Chưa kết nối</span></div><button class="icon-btn" id="settingsBtn" title="Cài đặt Supabase" aria-label="Cài đặt Supabase">⚙</button><button id="newBtn" class="primary"><span class="plus">＋</span> <span>Sự kiện mới</span></button></div>
+  </header>
+  <div id="content"></div>
+</main>
+</div>
+<div class="overlay" id="overlay" hidden></div>
+<dialog id="eventDialog">
+<form id="eventForm">
+<div class="modal-head"><div><h2 id="dialogTitle">Tạo sự kiện mới</h2><p>Ghi lại những ngày quan trọng của bạn.</p></div><button type="button" class="icon-btn" data-close aria-label="Đóng">×</button></div>
+<div class="field"><label for="title">Tên sự kiện *</label><input id="title" name="title" maxlength="120" required placeholder="Ví dụ: Sinh nhật mẹ"></div>
+<div class="fields"><div class="field"><label for="date">Ngày *</label><input id="date" name="date" type="date" required></div><div class="field"><label for="time">Giờ (tùy chọn)</label><input id="time" name="time" type="time"></div></div>
+<div class="fields"><div class="field"><label for="category">Danh mục</label><select id="category" name="category"></select></div><div class="field"><label for="repeat">Lặp lại</label><select id="repeat" name="recurrence"><option value="none">Không lặp</option><option value="yearly">Mỗi năm</option></select></div></div>
+<div class="field"><label for="location">Địa điểm</label><input id="location" name="location" maxlength="160" placeholder="Thêm địa điểm"></div>
+<div class="field"><label for="notes">Ghi chú</label><textarea id="notes" name="notes" rows="3" maxlength="2000" placeholder="Chi tiết, những điều cần chuẩn bị..."></textarea></div>
+<div class="modal-footer"><button type="button" id="deleteBtn" class="danger subtle" hidden>Xóa sự kiện</button><div class="spacer"></div><button type="button" class="secondary" data-close>Hủy</button><button class="primary" type="submit" id="saveBtn">Lưu sự kiện</button></div>
+</form>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body></html>

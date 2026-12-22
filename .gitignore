@@ -1,0 +1,6 @@
+.env
+.env.*
+*.backup.json
+so-su-kien-*.json
+node_modules/
+.DS_Store
