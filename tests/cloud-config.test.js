@@ -1,0 +1,15 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {Cloud} from "../dist/cloud.js";
+const cfg={url:"https://test123.supabase.co",key:"sb_publishable_testFixture"};
+const other={url:"https://old123.supabase.co",key:"sb_publishable_oldFixture"};
+const configKey="so-su-kien.supabase.v1", sessionKey="so-su-kien.session.v1";
+const memory=(values={})=>{let m=new Map(Object.entries(values));return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}};
+const make=(defaultConfig,local=memory(),session=memory())=>new Cloud({defaultConfig,local,session});
+test("fresh device uses deployment config without any storage setup",()=>{const c=make(cfg);assert.equal(c.managed,true);assert.deepEqual(c.config,cfg);assert.equal(c.user,null)});
+test("embedded config takes precedence over historic per-device config",()=>{let local=memory({[configKey]:JSON.stringify(other)}),sess=memory({[sessionKey]:JSON.stringify({url:other.url,access_token:"old",refresh_token:"old",user:{id:"u"}})});const c=make(cfg,local,sess);assert.deepEqual(c.config,cfg);assert.equal(c.user,null);assert.equal(sess.getItem(sessionKey),null);assert.equal(local.getItem(configKey),JSON.stringify(other))});
+test("session for same project survives upgrade",()=>{let s=memory({[sessionKey]:JSON.stringify({url:cfg.url,access_token:"old",refresh_token:"refresh",user:{id:"u",email:"test@example.com"},expires_at:9999999999})});assert.equal(make(cfg,memory(),s).user.id,"u")});
+test("managed connection cannot be overridden or disconnected",()=>{let c=make(cfg);assert.throws(()=>c.setConfig(other.url,other.key));assert.throws(()=>c.clearConfig());assert.deepEqual(c.config,cfg)});
+test("unconfigured installations retain v1.0 local configuration",()=>{let c=make(null,memory({[configKey]:JSON.stringify(other)}));assert.equal(c.managed,false);assert.deepEqual(c.config,other);c.setConfig(cfg.url,cfg.key);assert.deepEqual(c.config,cfg);c.clearConfig();assert.equal(c.config,null)});
+test("embedded config rejects secret and non-Supabase endpoints",()=>{assert.throws(()=>make({...cfg,key:"sb_secret_test"}));assert.throws(()=>make({...cfg,url:"https://not-supabase.com"}))});
+test("configured login and logout use the correct endpoint and public key",async(t)=>{let original=globalThis.fetch;let calls=[];globalThis.fetch=async(url,opts)=>{calls.push({url,opts});return {ok:true,json:async()=>url.endsWith("logout")?null:{access_token:"a",refresh_token:"r",user:{id:"u",email:"test@example.com"},expires_in:3600}}};t.after(()=>globalThis.fetch=original);const c=make(cfg);await c.signIn("test@example.com","test-password");assert.equal(c.user.id,"u");assert.equal(calls[0].url,cfg.url+"/auth/v1/token?grant_type=password");assert.equal(calls[0].opts.headers.apikey,cfg.key);await c.logout();assert.equal(c.user,null);assert.deepEqual(c.config,cfg);assert.equal(calls[1].opts.headers.Authorization,"Bearer a")});

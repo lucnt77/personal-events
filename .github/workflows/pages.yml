@@ -1,40 +1,44 @@
-
 name: Deploy GitHub Pages
-
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-  workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: true
-
 jobs:
   deploy:
-    runs-on: ubuntu-latest
-
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout source
         uses: actions/checkout@v6
-
       - name: Configure Pages
         uses: actions/configure-pages@v5
-
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Configure Supabase
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          REQUIRE_SUPABASE_CONFIG: '1'
+        run: node scripts/configure-supabase.mjs
+      - name: Test
+        run: npm test
+      - name: Package source download
+        run: node scripts/package-source.mjs
       - name: Upload website
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
-
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
