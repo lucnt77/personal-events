@@ -2,9 +2,9 @@ import { spawnSync } from "node:child_process";
 const py=spawnSync("python3",["-c",`import zipfile
 from pathlib import Path
 files=[Path('README.md'),Path('package.json'),Path('package-lock.json'),Path('.gitignore'),*Path('.github').rglob('*.yml'),*[p for p in Path('supabase').rglob('*') if p.is_file() and p.suffix in ('.sql','.ts','.toml') and not p.name.startswith('.env')],*Path('tests').glob('*.js'),*Path('scripts').glob('*.mjs'),*[p for p in Path('dist').rglob('*') if p.is_file() and p.suffix!='.zip']]
-with zipfile.ZipFile('dist/SoSuKien-v3.6-source.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('dist/SoSuKien-v3.7-source.zip','w',zipfile.ZIP_DEFLATED) as z:
  for p in sorted(files): z.write(p,p.as_posix())
-with zipfile.ZipFile('dist/SoSuKien-v3.6-source.zip') as z:
+with zipfile.ZipFile('dist/SoSuKien-v3.7-source.zip') as z:
  assert z.testzip() is None
  print('Validated ZIP:',len(z.namelist()),'files')
 `],{stdio:"inherit"});

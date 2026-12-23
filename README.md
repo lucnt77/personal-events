@@ -1,14 +1,14 @@
-# Sổ Sự Kiện v3.6 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
+# Sổ Sự Kiện v3.7 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
 Ứng dụng HTML/CSS/JavaScript thuần, Supabase Auth/Postgres/Storage, GitHub Pages.
 
 ## Nâng cấp v1.1/v2.0/v3.0 (giữ nguyên dữ liệu)
 1. Sao lưu JSON thông tin sự kiện và sao lưu cơ sở dữ liệu nếu có.
 2. Trong project Supabase hiện tại, mở SQL Editor > New query. Chạy toàn bộ `supabase/migration-v3.1.sql` (hoặc tải migration-v3.1.sql từ giao diện). Không xóa bảng, không tạo project mới. Ngày, lịch lặp, ảnh thiệp và tiền mừng hiện có được giữ nguyên (migration v2 được chạy lại an toàn, rồi thêm v3). Các trường mới có giá trị mặc định/null.
-3. Giải nén ZIP v3.6, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
+3. Giải nén ZIP v3.7, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
 4. Commit, push main:
    ```bash
    git add .
-   git commit -m "feat: v3.6 compact maintenance"
+   git commit -m "feat: v3.7 editable repair history"
    git push origin main
    ```
 5. Settings > Pages > Source chọn GitHub Actions, kiểm tra Actions > Deploy GitHub Pages thành công. Nếu checkout của một run cũ không tìm thấy ref, chạy workflow mới trên main mới nhất, không rerun commit đã mất. Mở website, đăng nhập tài khoản Supabase cũ. Nếu hiện thông báo cần migration, chạy SQL rồi đồng bộ lại.
@@ -71,3 +71,8 @@ Cần tạo Groq API key (Free), bật chính sách dữ liệu phù hợp, tri�
 
 ## v3.6 — Tổng quan phụ tùng gọn
 Lịch trình thay thế hiển thị tên phụ tùng, ngày thay gần nhất (DD/MM/YYYY), km và giá trên dòng bên dưới. Bên phải có trạng thái và km quá hạn/còn lại; với hạn theo ngày, hiển thị số ngày nếu chưa đặt km hoặc mốc ngày đang sắp đến/đã đến. Phần tên xe chỉ hiện khi xem nhiều xe cùng lúc. Bấm vào mỗi dòng để mở chi tiết, xem mốc thay tiếp theo, sửa chu kỳ hoặc ghi đã thay. Trên màn hình rất hẹp, dòng thông tin có thể xuống hàng để không cắt chữ. Không đổi dữ liệu hoặc SQL so với v3.5.
+
+## v3.7 — Lịch sử sửa chữa có thể chỉnh sửa
+- Nút Ghi thay phụ tùng là thao tác chính; Thêm xe ở dưới danh sách xe. Nhập/Xuất Excel và Đồng bộ gọn ở góc trên bên phải.
+- Bấm tên phụ tùng để xem mọi lần thay (kể cả các bản ghi trùng tên cũ trên cùng xe), mới nhất trước. Mỗi dòng sửa được ngày, km, giá, ghi chú; cấu hình chu kỳ tách riêng. Có thể sửa từ lịch sử chung cuối trang, tìm theo tên/ghi chú, lọc xe và xem thêm 20 dòng mỗi lần.
+- Khi sửa ngày/km, lần mới nhất được xác định theo ngày rồi km, tính lại hạn dựa trên chu kỳ của lịch đang dùng; các dòng khác được giữ. Công-tơ-mét có thể tăng nếu km đã sửa lớn hơn hiện tại, không tự giảm. Dữ liệu cũ trùng tên không tự hợp nhất. Lưu bằng revision hiện có, không thêm SQL. Bản ghi cũ vượt giới hạn 500 lần không bị tự cắt bớt; ứng dụng báo lỗi nếu không thể lưu an toàn.

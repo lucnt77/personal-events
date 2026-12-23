@@ -1,30 +1,49 @@
 import {makeXlsx,readXlsx} from "./xlsx-lite.js";
 import {EXCEL_HEADERS,parseRepairSheet,prepareRepairImport,exportRepairRows} from "./maintenance-excel.js";
 import {escapeHTML as h} from "./core.js";
-import {normalizeVehicle,maintenanceDue,findPartPlan,partKey,latestPrice,previousRepairs,planWithPrice,replacementWithPrice,cycleText,activePartPlans,compactDueLabels} from "./maintenance-core.js";
+import {normalizeVehicle,maintenanceDue,findPartPlan,partKey,latestPrice,planWithPrice,replacementWithPrice,cycleText,activePartPlans,compactDueLabels,repairLedger,repairEntries,editRepair,normalizePlan} from "./maintenance-core.js";
 const VT="personal_vehicles",PT="personal_maintenance",LOCAL="so-su-kien.vehicles.v3";
 const labels={overdue:"Quá hạn",due:"Đến hạn",soon:"Sắp đến hạn",normal:"Chưa đến hạn",unplanned:"Chưa đặt chu kỳ"};
 const fmt=n=>Number(n).toLocaleString("vi-VN"), km=n=>fmt(n)+" km", money=n=>n==null?"Chưa ghi giá":fmt(n)+" ₫";
 const priceField=(value)=>fld("price","Giá phụ tùng (VNĐ)",value,'type="number" min="0" max="100000000000" step="1" inputmode="numeric" placeholder="Chưa ghi giá"');
 const fld=(id,label,value,attrs="")=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" name="'+id+'" value="'+h(value??"")+'" '+attrs+'></div>';
 export function mountVehicles(root,{cloud,today,toast,fmtDate}){
- let vehicles=[],plans=[],selected="all",status="all",busy=false,ready=false,error="",editing=null;
+ let vehicles=[],plans=[],selected="all",status="all",busy=false,ready=false,error="",editing=null,historyQuery="",historyLimit=20;
  const active=()=>root.isConnected;
  const remote=!!cloud?.user;
- const heading='<div class="heading"><h1>Bảo dưỡng xe</h1><p>Quản lý xe, phụ tùng và kế hoạch thay thế theo thời gian hoặc số km.</p></div>';
+ const heading='<div class="heading vehicle-heading"><div><h1>Bảo dưỡng xe</h1><p>Quản lý bảo dưỡng và lịch thay phụ tùng.</p></div><div class="vehicle-tools" role="toolbar" aria-label="Công cụ bảo dưỡng"><button data-car="importExcel" class="secondary" title="Nhập lịch sử từ Excel">Nhập Excel</button><button data-car="exportExcel" title="Xuất toàn bộ lịch sử của xe đang chọn" class="secondary" EXPORT_DISABLED>Xuất Excel</button><button data-car="reload" class="secondary" title="Đồng bộ dữ liệu">Đồng bộ</button></div></div>';
+ const compactDate=key=>String(key).split("-").reverse().join("/");
  function render(){
   if(!active())return;
-  root.innerHTML=heading+(error?'<div class="error-banner">'+h(error)+' <a href="migration-v3.1.sql" download>Migration v3.0</a> <button data-car="reload" class="link-btn">Thử lại</button></div>':"")+(!ready?'<div class="panel empty">'+(error?"Chưa tải được dữ liệu.":"Đang tải dữ liệu xe…")+'</div>':'<div class="toolbar"><button data-car="newVehicle" class="primary">＋ Thêm xe</button><button data-car="newPlan" class="secondary" '+(!vehicles.length?'disabled':'')+'>＋ Ghi thay phụ tùng</button><button data-car="importExcel" class="secondary">Nhập Excel</button><button data-car="exportExcel" title="Xuất toàn bộ lịch sử của xe đang chọn" class="secondary" '+(!plans.length?'disabled':'')+'>Xuất Excel</button><button data-car="reload" class="secondary">Đồng bộ</button></div>'+(!remote?'<div class="demo-banner">Chế độ thiết bị: dữ liệu bảo dưỡng lưu trong trình duyệt, chưa đồng bộ.</div>':"")+'<div class="vehicle-grid">'+vehicles.map(v=>'<article class="panel vehicle-card"><div class="vehicle-card-main"><span class="vehicle-symbol">'+(v.vehicle_type==="car"?"▣":"◉")+'</span><div><h2>'+h(v.name)+'</h2><p>'+(v.vehicle_type==="car"?"Ô tô":"Xe máy")+(v.plate?" · "+h(v.plate):"")+'</p></div></div><div class="vehicle-odo"><small>Công-tơ-mét hiện tại</small><strong>'+km(v.odometer)+'</strong></div><div class="inline-actions"><button data-car="editVehicle" data-id="'+h(v.id)+'" class="secondary">Cập nhật xe</button><button data-car="viewVehicle" data-id="'+h(v.id)+'" class="secondary">Xem lịch</button></div></article>').join("")+'</div>'+(!vehicles.length?'<section class="panel empty"><strong>Chưa có xe</strong>Thêm xe máy hoặc ô tô, hoặc nhập lịch sử từ Excel.</section>':'<div class="heading compact-heading"><h2>Lịch trình thay thế</h2><p>Đến hạn khi chạm một trong hai mốc ngày hoặc km.</p></div><div class="toolbar"><select id="vehicleFilter" aria-label="Lọc theo xe"><option value="all">Tất cả xe</option>'+vehicles.map(v=>'<option value="'+h(v.id)+'" '+(selected===v.id?'selected':'')+'>'+h(v.name)+'</option>').join("")+'</select><select id="maintenanceFilter" aria-label="Lọc hạn thay"><option value="all">Tất cả trạng thái</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'" '+(status===k?'selected':'')+'>'+v+'</option>').join("")+'</select></div><div id="maintenanceRows"></div>'));
-  showPlans()
+  if(ready&&selected!=="all"&&!vehicles.some(v=>v.id===selected))selected="all";
+  const top=heading.replace("EXPORT_DISABLED",ready&&plans.length?"":"disabled");
+  root.innerHTML=top+(error?'<div class="error-banner">'+h(error)+' <a href="migration-v3.1.sql" download>Migration v3.1</a> <button data-car="reload" class="link-btn">Thử lại</button></div>':"")+(!ready?'<div class="panel empty">'+(error?"Chưa tải được dữ liệu.":"Đang tải dữ liệu xe…")+'</div>':
+   (!remote?'<div class="demo-banner vehicle-local-banner">Chế độ thiết bị: dữ liệu lưu trong trình duyệt, chưa đồng bộ.</div>':"")+
+   '<div class="vehicle-cta"><button data-car="newPlan" class="primary" '+(!vehicles.length?'disabled':'')+'>＋ Ghi thay phụ tùng</button></div>'+
+   '<section class="vehicle-inventory" aria-label="Xe của tôi"><div class="vehicle-list panel">'+(vehicles.length?vehicles.map(v=>'<article class="vehicle-compact-card"><span class="vehicle-symbol">'+(v.vehicle_type==="car"?"▣":"◉")+'</span><div class="vehicle-identity"><h2>'+h(v.name)+'</h2><p>'+(v.vehicle_type==="car"?"Ô tô":"Xe máy")+(v.plate?" · "+h(v.plate):"")+'</p></div><div class="vehicle-compact-odo"><small>Km hiện tại</small><strong>'+km(v.odometer)+'</strong></div><div class="vehicle-row-actions"><button data-car="editVehicle" data-id="'+h(v.id)+'" class="secondary">Cập nhật xe</button><button data-car="viewVehicle" data-id="'+h(v.id)+'" class="secondary">Xem lịch</button></div></article>').join(""):'<div class="empty"><strong>Chưa có xe</strong>Thêm xe hoặc nhập lịch sử từ Excel.</div>')+'</div><button data-car="newVehicle" class="link-btn add-vehicle-small">＋ Thêm xe</button></section>'+
+   (vehicles.length?'<div class="heading compact-heading vehicle-section-heading" id="maintenanceHeading"><h2>Lịch trình thay thế</h2></div><div class="toolbar vehicle-filters"><select id="vehicleFilter" aria-label="Lọc theo xe"><option value="all">Tất cả xe</option>'+vehicles.map(v=>'<option value="'+h(v.id)+'" '+(selected===v.id?'selected':'')+'>'+h(v.name)+'</option>').join("")+'</select><select id="maintenanceFilter" aria-label="Lọc hạn thay"><option value="all">Tất cả trạng thái</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'" '+(status===k?'selected':'')+'>'+v+'</option>').join("")+'</select></div><div id="maintenanceRows"></div>'+
+   '<section class="vehicle-history-section"><div class="heading compact-heading vehicle-section-heading"><h2>Toàn bộ lịch sử sửa chữa / thay thế</h2><p>Lần sửa mới nhất ở trên. Chọn một dòng để xem ghi chú và chỉnh sửa.</p></div><div class="toolbar vehicle-history-toolbar"><div class="search"><input id="historySearch" aria-label="Tìm lịch sử sửa chữa" placeholder="Tìm phụ tùng, ghi chú..." value="'+h(historyQuery)+'"></div><select id="historyVehicleFilter" aria-label="Xe trong lịch sử"><option value="all">Tất cả xe</option>'+vehicles.map(v=>'<option value="'+h(v.id)+'" '+(selected===v.id?'selected':'')+'>'+h(v.name)+'</option>').join("")+'</select></div><div id="repairHistoryRows"></div></section>':""));
+  showPlans();showHistory();
+ }
+ function historyRows(rows,source,latest){
+  return rows.map(r=>{const v=vehicles.find(v=>v.id===r.vehicleId),showPart=source==="all",isLatest=latest&&r.planId===latest.planId&&r.index===latest.index;
+   return '<button type="button" class="repair-history-row" data-car="editHistory" data-id="'+h(r.planId)+'" data-index="'+r.index+'" data-from="'+source+'" aria-label="Sửa lần thay '+h(r.part)+' ngày '+h(compactDate(r.date))+'">'+
+   '<span class="repair-history-main">'+(showPart?'<strong>'+h(r.part)+'</strong>':"")+'<span class="repair-history-meta"><span>'+h(compactDate(r.date))+'</span><span>'+km(r.km)+'</span>'+(showPart&&selected==="all"&&vehicles.length>1?'<span>'+h(v?.name||"")+'</span>':"")+'</span>'+(r.notes?'<span class="repair-history-note">'+h(r.notes)+'</span>':"")+'</span>'+
+   '<span class="repair-history-end"><strong>'+money(r.price)+'</strong>'+(isLatest?'<span class="repair-latest">Gần nhất</span>':"")+'<span class="repair-edit-label">Sửa</span></span></button>';
+  }).join("");
+ }
+ function showHistory(){
+  const el=root.querySelector("#repairHistoryRows");if(!el)return;
+  const query=partKey(historyQuery),rows=repairEntries(plans,selected).filter(r=>vehicles.some(v=>v.id===r.vehicleId)&&(!query||partKey(r.part+" "+r.notes+" "+compactDate(r.date)+" "+(vehicles.find(v=>v.id===r.vehicleId)?.name||"")).includes(query)));
+  el.innerHTML=rows.length?'<div class="repair-list panel">'+historyRows(rows.slice(0,historyLimit),"all")+'</div><div class="repair-list-footer"><span>'+Math.min(historyLimit,rows.length)+' / '+rows.length+' lần sửa</span>'+(rows.length>historyLimit?'<button type="button" class="secondary" data-car="moreHistory">Xem thêm '+Math.min(20,rows.length-historyLimit)+'</button>':"")+'</div>':'<div class="panel empty"><strong>Chưa có lịch sử phù hợp</strong></div>';
  }
  function showPlans(){const el=root.querySelector("#maintenanceRows");if(!el)return;let rows=activePartPlans(plans).map(p=>({p,v:vehicles.find(v=>v.id===p.vehicle_id)})).filter(x=>x.v).map(x=>({...x,d:maintenanceDue(x.p,x.v,today())})).filter(x=>(selected==="all"||x.v.id===selected)&&(status==="all"||x.d.status===status)).sort((a,b)=>a.d.rank-b.d.rank||(a.d.remainingDays??1e9)-(b.d.remainingDays??1e9)||(a.d.remainingKm??1e9)-(b.d.remainingKm??1e9));
  const stat=(title,n,cls)=>'<div class="panel"><small>'+title+'</small><strong class="'+cls+'">'+n+'</strong></div>';
- const compactDate=key=>String(key).split("-").reverse().join("/");
  const hasMultiple=selected==="all"&&vehicles.length>1;
  el.innerHTML='<div class="wedding-stats">'+stat("Quá hạn / đến hạn",rows.filter(x=>x.d.rank<2).length,"warning-text")+stat("Sắp đến hạn",rows.filter(x=>x.d.rank===2).length,"")+stat("Tổng lịch",rows.length,"")+'</div>'+
   (rows.length?'<div class="panel maintenance-list compact-maintenance-list">'+rows.map(({p,v,d})=>{
    const distances=compactDueLabels(d).map(item=>'<span class="maintenance-distance'+(item.urgent?' urgent':'')+'">'+h(item.text)+'</span>').join("");
-   return '<article class="maintenance-row compact-maintenance-row"><button type="button" class="maintenance-overview" data-car="editPlan" data-id="'+h(p.id)+'" aria-label="Chi tiết và ghi lần thay: '+h(p.part)+(hasMultiple?' – '+h(v.name):"")+'" title="Mở chi tiết / ghi lần thay mới">'+
+   return '<article class="maintenance-row compact-maintenance-row"><button type="button" class="maintenance-overview" data-car="partDetails" data-id="'+h(p.id)+'" aria-label="Chi tiết và ghi lần thay: '+h(p.part)+(hasMultiple?' – '+h(v.name):"")+'" title="Mở chi tiết / ghi lần thay mới">'+
     '<span class="maintenance-primary"><span class="maintenance-name"><strong>'+h(p.part)+'</strong>'+(hasMultiple?'<span class="maintenance-vehicle-name">'+h(v.name)+'</span>':"")+'</span>'+
     '<span class="maintenance-last"><span class="maintenance-date">'+h(compactDate(p.last_date))+'</span><span>'+km(p.last_km)+'</span><span class="maintenance-price">'+money(latestPrice(p))+'</span></span></span>'+
     '<span class="maintenance-status"><span class="due-chip '+d.status+'">'+labels[d.status]+'</span>'+distances+'</span>'+
@@ -36,27 +55,46 @@ export function mountVehicles(root,{cloud,today,toast,fmtDate}){
  function setRows(v,p){if(!remote)localStorage.setItem(LOCAL,JSON.stringify({vehicles:v,plans:p}));vehicles=v;plans=p}
  function put(table,old,row){let v=vehicles,p=plans;if(table===VT)v=old?v.map(x=>x.id===old.id?row:x):[...v,row];else p=old?p.map(x=>x.id===old.id?row:x):[...p,row];setRows(v,p)}
  function close(){root.querySelector("#carDialog")?.remove();editing=null}
- function dialog(title,body,canDelete=false){close();const d=document.createElement("dialog");d.id="carDialog";d.innerHTML='<form id="carForm"><div class="modal-head"><div><h2>'+title+'</h2></div><button type="button" data-car="cancel" class="icon-btn">×</button></div>'+body+'<div class="modal-footer">'+(canDelete?'<button class="danger" type="button" data-car="delete">Xóa</button>':"")+'<div class="spacer"></div><button class="secondary" type="button" data-car="cancel">Hủy</button><button class="primary" type="submit">Lưu</button></div></form>';root.append(d);d.addEventListener("cancel",e=>{e.preventDefault();if(!busy)close()});d.showModal()}
+ function dialog(title,body,canDelete=false,readOnly=false){close();const d=document.createElement("dialog");d.id="carDialog";d.innerHTML='<form id="carForm"><div class="modal-head"><div><h2>'+title+'</h2></div><button type="button" data-car="cancel" class="icon-btn">×</button></div>'+body+'<div class="modal-footer">'+(canDelete?'<button class="danger" type="button" data-car="delete">Xóa</button>':"")+'<div class="spacer"></div><button class="secondary" type="button" data-car="cancel">'+(readOnly?'Đóng':'Hủy')+'</button>'+(readOnly?'':'<button class="primary" type="submit">Lưu</button>')+'</div></form>';root.append(d);d.addEventListener("cancel",e=>{e.preventDefault();if(!busy)returnFromEditor()});d.showModal()}
  function vehicleEditor(v){const x=v||{};dialog(v?"Cập nhật xe":"Thêm xe",fld("name","Tên xe",x.name,'required maxlength="100"')+'<div class="fields"><div class="field"><label for="vehicle_type">Loại xe</label><select id="vehicle_type" name="vehicle_type"><option value="motorcycle">Xe máy</option><option value="car" '+(x.vehicle_type==="car"?'selected':'')+'>Ô tô</option></select></div>'+fld("plate","Biển số",x.plate,'maxlength="40"')+'</div>'+fld("odometer","Số km hiện tại",x.odometer??0,'required type="number" min="0" max="10000000" step="1"')+'<div class="field"><label for="notes">Ghi chú</label><textarea id="notes" name="notes" maxlength="1000">'+h(x.notes)+'</textarea></div>',!!v);editing={kind:"vehicle",old:v}}
- function planEditor(p){
-  const x=p||{},v=vehicles.find(v=>v.id===(p?.vehicle_id||selected))||vehicles[0];if(!v)return;
-  const oldHistory=p?previousRepairs(p):[],d=p?maintenanceDue(p,v,today()):null;
-  const dueInfo=p?'<div class="part-match maintenance-detail-summary"><div><strong>Hạn thay tiếp theo</strong><span>Chu kỳ: '+h(cycleText(p))+'</span><span>'+h(d.date?fmtDate(d.date):"Không đặt ngày")+' · '+(d.km==null?"Không đặt km":km(d.km))+'</span></div><button type="button" class="primary" data-car="replace" data-id="'+h(p.id)+'">Ghi đã thay</button></div>':"";
-  const duplicates=p?plans.filter(q=>q.id!==p.id&&q.vehicle_id===p.vehicle_id&&partKey(q.part)===partKey(p.part)):[];
-  dialog(p?"Chi tiết / sửa phụ tùng":"Ghi lần thay phụ tùng",dueInfo+
-   '<div class="field"><label for="vehicle_id">Xe</label><select id="vehicle_id" name="vehicle_id" '+(p?"disabled":"")+'>'+vehicles.map(i=>'<option value="'+h(i.id)+'" '+(v.id===i.id?'selected':'')+'>'+h(i.name)+'</option>').join("")+'</select></div>'+
-   (p?fld("part","Phụ tùng / hạng mục",x.part,'required maxlength="120"'):
-   fld("part","Phụ tùng / hạng mục",x.part,'required maxlength="120" list="partSuggestions" autocomplete="off" placeholder="Chọn hoặc nhập tên phụ tùng"')+'<datalist id="partSuggestions"></datalist>')+
-   '<div id="partMatch" class="part-match" hidden></div>'+
-   '<div class="fields">'+fld("last_date",p?"Ngày thay gần nhất":"Ngày thay",x.last_date||today(),'required type="date" max="'+today()+'"')+fld("last_km","Km lúc thay",x.last_km??v.odometer,'required type="number" min="0" max="10000000" inputmode="numeric"')+'</div>'+
-   priceField(latestPrice(p))+'<p id="priceHint" class="more-info" hidden></p>'+
-   '<div id="newCycle"><p class="more-info">'+(p?"Chỉ sửa chu kỳ nếu muốn thay đổi cấu hình phụ tùng. Nếu chưa biết chu kỳ, có thể giữ trống cho lịch sử nhập Excel.":"Phụ tùng mới: nhập chu kỳ một lần, theo thông số nhà sản xuất.")+'</p><div class="fields">'+fld("interval_days","Chu kỳ (ngày)",x.interval_days,'type="number" min="1" max="36500" placeholder="180"')+fld("interval_months","Chu kỳ (tháng)",x.interval_months,'type="number" min="1" max="1200" placeholder="6"')+'</div>'+fld("interval_km","Chu kỳ (km)",x.interval_km,'type="number" min="1" max="10000000" placeholder="5000"')+'</div>'+
-   '<p class="more-info">Nếu km lúc thay cao hơn công-tơ-mét, số km xe sẽ được cập nhật theo.</p>'+
-   '<div class="field"><label for="notes">Ghi chú</label><textarea id="notes" name="notes" maxlength="2000">'+h(x.notes)+'</textarea></div>'+
-   (oldHistory.length?'<section class="history-list"><h3>Lịch sử thay trước đó</h3>'+[...oldHistory].reverse().map(r=>'<div>'+h(fmtDate(r.date))+' · '+km(r.km)+' · '+money(r.price)+(r.notes?'<small>'+h(r.notes)+'</small>':"")+'</div>').join("")+'</section>':"")+
-   (duplicates.length?'<section class="history-list"><h3>Bản ghi trùng tên cũ</h3><p class="more-info">Chỉ bản ghi mới nhất tính hạn; các bản ghi cũ vẫn giữ nguyên.</p>'+duplicates.map(q=>'<div><button type="button" class="link-btn" data-car="editPlan" data-id="'+h(q.id)+'">'+h(fmtDate(q.last_date))+' · '+km(q.last_km)+' · '+money(latestPrice(q))+'</button></div>').join("")+'</section>':""),!!p);
-  editing={kind:"plan",old:p,matchId:null,vehicleId:v.id,defaultKm:String(v.odometer)};
-  if(!p)refreshPartMatch();
+ function cycleFields(x){
+  return '<div id="newCycle"><div class="fields">'+fld("interval_days","Chu kỳ (ngày)",x.interval_days,'type="number" min="1" max="36500" placeholder="180"')+fld("interval_months","Chu kỳ (tháng)",x.interval_months,'type="number" min="1" max="1200" placeholder="6"')+'</div>'+fld("interval_km","Chu kỳ (km)",x.interval_km,'type="number" min="1" max="10000000" placeholder="5000"')+'</div>';
+ }
+ function partDetails(p){
+  if(!p)return;const v=vehicles.find(v=>v.id===p.vehicle_id);if(!v)return;
+  const activePlan=findPartPlan(plans,v.id,p.part)||p,d=maintenanceDue(activePlan,v,today()),rows=repairEntries(plans,v.id,p.part),current=rows.find(r=>r.planId===activePlan.id&&r.current);
+  dialog(h(activePlan.part),'<p class="repair-dialog-vehicle">'+h(v.name)+'</p>'+
+   '<div class="part-match maintenance-detail-summary"><div><strong>Hạn thay tiếp theo</strong><span>Chu kỳ: '+h(cycleText(activePlan))+'</span><span>'+h(d.date?fmtDate(d.date):"Không đặt ngày")+' · '+(d.km==null?"Không đặt km":km(d.km))+'</span></div><button type="button" class="primary" data-car="replace" data-id="'+h(activePlan.id)+'">Ghi đã thay</button></div>'+
+   '<div class="repair-detail-heading"><h3>Lịch sử thay thế ('+rows.length+')</h3><button type="button" class="link-btn" data-car="editPlan" data-id="'+h(activePlan.id)+'">Sửa cấu hình</button></div><div class="repair-list repair-dialog-list">'+historyRows(rows,"part",current)+'</div>',false,true);
+  root.querySelector("#carDialog").classList.add("repair-detail-dialog");
+  editing={kind:"details",old:activePlan};
+ }
+ function settingsEditor(p){
+  if(!p)return;
+  dialog("Cấu hình: "+h(p.part),fld("part","Tên phụ tùng",p.part,'required maxlength="120"')+'<p class="more-info">Chu kỳ áp dụng cho những lần thay sau. Lịch sử đã lưu không bị thay đổi.</p>'+cycleFields(p),true);
+  editing={kind:"settings",old:p,from:"part"};
+ }
+ function historyEditor(p,index,from){
+  if(!p)return;const r=repairLedger(p)[index];if(!r)return toast("Không tìm thấy lần thay.",true);
+  const v=vehicles.find(v=>v.id===p.vehicle_id);
+  dialog("Sửa lần thay: "+h(p.part),'<p class="repair-dialog-vehicle">'+h(v?.name||"")+'</p><div class="fields">'+fld("repair_date","Ngày thay",r.date,'required type="date" max="'+today()+'"')+fld("repair_km","Km lúc thay",r.km,'required type="number" min="0" max="10000000" step="1" inputmode="numeric"')+'</div>'+
+   priceField(r.price)+'<div class="field"><label for="notes">Ghi chú lần thay</label><textarea id="notes" name="notes" maxlength="2000">'+h(r.notes??"")+'</textarea></div><p class="more-info">Chỉ cập nhật lần thay này. Hạn tiếp theo được tính lại từ lần thay gần nhất; công-tơ-mét không tự giảm.</p>');
+  editing={kind:"history",old:p,index,from};
+ }
+ function returnFromEditor(){
+  const prev=editing;close();
+  if(prev?.from==="part"&&prev.old){const p=findPartPlan(plans,prev.old.vehicle_id,prev.old.part);if(p)partDetails(p);}
+ }
+ function planEditor(){
+  const v=vehicles.find(v=>v.id===selected)||vehicles[0];if(!v)return;
+  dialog("Ghi lần thay phụ tùng",
+   '<div class="field"><label for="vehicle_id">Xe</label><select id="vehicle_id" name="vehicle_id">'+vehicles.map(i=>'<option value="'+h(i.id)+'" '+(v.id===i.id?'selected':'')+'>'+h(i.name)+'</option>').join("")+'</select></div>'+
+   fld("part","Phụ tùng / hạng mục","",'required maxlength="120" list="partSuggestions" autocomplete="off" placeholder="Chọn hoặc nhập tên phụ tùng"')+'<datalist id="partSuggestions"></datalist>'+
+   '<div id="partMatch" class="part-match" hidden></div><div class="fields">'+fld("last_date","Ngày thay",today(),'required type="date" max="'+today()+'"')+fld("last_km","Km lúc thay",v.odometer,'required type="number" min="0" max="10000000" inputmode="numeric"')+'</div>'+
+   priceField(null)+'<p id="priceHint" class="more-info" hidden></p><p class="more-info" id="cyclePrompt">Phụ tùng mới: nhập chu kỳ một lần, theo thông số nhà sản xuất.</p>'+cycleFields({})+
+   '<p class="more-info">Nếu km lúc thay cao hơn công-tơ-mét, số km xe sẽ được cập nhật theo.</p><div class="field"><label for="notes">Ghi chú</label><textarea id="notes" name="notes" maxlength="2000"></textarea></div>');
+  editing={kind:"plan",old:null,matchId:null,vehicleId:v.id,defaultKm:String(v.odometer)};
+  refreshPartMatch();
  }
  function refreshPartMatch(){
   if(editing?.kind!=="plan"||editing.old)return;
@@ -69,14 +107,14 @@ export function mountVehicles(root,{cloud,today,toast,fmtDate}){
    form.elements.price.value=latestPrice(match)??"";
    editing.matchId=match?.id||null;
   }
-  panel.hidden=!match;cycle.hidden=!!match;
+  panel.hidden=!match;cycle.hidden=!!match;form.querySelector("#cyclePrompt").hidden=!!match;
   cycle.querySelectorAll("input").forEach(i=>i.disabled=!!match);
   if(match){panel.innerHTML='<strong>Đã có phụ tùng này</strong><span>Chu kỳ '+h(cycleText(match))+' · Thay gần nhất '+h(fmtDate(match.last_date))+' / '+km(match.last_km)+'. Sẽ ghi lần thay mới, không tạo lịch trùng.</span>';hint.hidden=false;hint.textContent=latestPrice(match)==null?"Chưa có giá lần trước. Nhập giá lần này nếu biết.":"Đề xuất từ giá lần gần nhất: "+money(latestPrice(match))+". Có thể sửa."}
   else{panel.textContent="";hint.hidden=true;}
  }
  function replacementEditor(p){const v=vehicles.find(v=>v.id===p.vehicle_id);if(!v)return;
   dialog("Ghi lần thay mới: "+h(p.part),'<div class="part-match"><strong>Chu kỳ cố định: '+h(cycleText(p))+'</strong><span>Giữ lại lần thay trước và tính hạn tiếp theo theo chu kỳ đã lưu.</span></div>'+fld("replace_date","Ngày thay",today(),'required type="date" max="'+today()+'" min="'+h(p.last_date)+'"')+fld("replace_km","Km lúc thay",v.odometer,'required type="number" min="'+Number(p.last_km)+'" max="10000000" inputmode="numeric"')+priceField(latestPrice(p))+'<p class="more-info">'+(latestPrice(p)==null?"Chưa ghi giá lần trước.":"Giá đề xuất từ lần trước: "+money(latestPrice(p))+". Có thể sửa.")+' Nếu km lúc thay cao hơn công-tơ-mét, số km xe sẽ được cập nhật theo.</p><div class="field"><label for="notes">Ghi chú lần thay này</label><textarea id="notes" name="notes" maxlength="2000"></textarea></div>');
-  editing={kind:"replace",old:p};
+  editing={kind:"replace",old:p,from:"part"};
  }
  function downloadXlsx(rows,name,sheetName="Lich_su"){const bytes=makeXlsx(rows,{sheetName});if(bytes.length>12*1024*1024)throw Error("File quá lớn. Chọn một xe để xuất.");const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  function exportExcel(){
@@ -156,23 +194,28 @@ export function mountVehicles(root,{cloud,today,toast,fmtDate}){
    close();toast("Đã nhập "+prepared.stats.added+" lần thay mới, "+prepared.stats.enriched+" bổ sung.");render();
   }catch(e){if(remote){close();await load();throw Error("Đã lưu "+count+"/"+prepared.operations.length+" nhóm phụ tùng. "+e.message+" Kiểm tra lại, nhập lại file sẽ bỏ qua dòng trùng.");}throw e}
  }
- root.addEventListener("input",e=>{if(e.target.id==="part")refreshPartMatch()});
- root.addEventListener("change",e=>{if(e.target.id==="vehicleFilter"){selected=e.target.value;showPlans()}else if(e.target.id==="maintenanceFilter"){status=e.target.value;showPlans()}else if(e.target.id==="vehicle_id"||e.target.id==="part")refreshPartMatch();
+ root.addEventListener("input",e=>{if(e.target.id==="part")refreshPartMatch();else if(e.target.id==="historySearch"){historyQuery=e.target.value;historyLimit=20;showHistory()}});
+ root.addEventListener("change",e=>{if(e.target.id==="vehicleFilter"||e.target.id==="historyVehicleFilter"){selected=e.target.value;historyLimit=20;root.querySelector("#vehicleFilter").value=selected;root.querySelector("#historyVehicleFilter").value=selected;showPlans();showHistory()}else if(e.target.id==="maintenanceFilter"){status=e.target.value;showPlans()}else if(e.target.id==="vehicle_id"||e.target.id==="part")refreshPartMatch();
   else if(e.target.id==="repairFile")loadExcelFile(e.target.files?.[0]);
   else if(e.target.id==="priceScale"||e.target.id==="excelSheet"){if(editing?.kind==="import"){editing.parsed=null;editing.prepared=null;editing.reading++;const form=root.querySelector("#carForm");form.querySelector("button[type=submit]").disabled=true;form.querySelector("#excelPreview").textContent="Bấm Đọc & xem trước để cập nhật."}}
   else if(e.target.hasAttribute("data-excel-map"))showImportImpact();
   else if(e.target.id==="confirmMigration"){const button=root.querySelector("#carForm button[type=submit]");button.disabled=!e.target.checked||!editing?.prepared?.operations.length}});
- root.addEventListener("click",async e=>{const b=e.target.closest("[data-car]");if(!b||busy)return;e.stopPropagation();const a=b.dataset.car,id=b.dataset.id;if(a==="reload"){await load();return}if(!ready)return;if(a==="newVehicle")vehicleEditor();else if(a==="editVehicle")vehicleEditor(vehicles.find(v=>v.id===id));else if(a==="viewVehicle"){selected=id;render()}else if(a==="newPlan")planEditor();else if(a==="importExcel")importExcel();else if(a==="exportExcel")exportExcel();else if(a==="readExcel")await parseExcel();else if(a==="excelTemplate"){try{downloadXlsx([EXCEL_HEADERS,["Dầu máy","XeSH_SaiGon",150000,"2026-10-01","Ví dụ, có thể xóa",10000,null,6,3000]],"Mau-nhap-bao-duong.xlsx");}catch(err){toast(err.message,true)}}else if(a==="editPlan")planEditor(plans.find(p=>p.id===id));else if(a==="replace")replacementEditor(plans.find(p=>p.id===id));else if(a==="cancel")close();else if(a==="delete"&&editing?.old){const {kind,old}=editing;if(kind==="vehicle"&&plans.some(p=>p.vehicle_id===old.id))return toast("Hãy xóa các lịch của xe trước.",true);if(!confirm("Xóa mục này? Không thể hoàn tác."))return;busy=true;try{if(remote)await cloud.tableDelete(kind==="vehicle"?VT:PT,old.id,old.revision);setRows(kind==="vehicle"?vehicles.filter(v=>v.id!==old.id):vehicles,kind==="vehicle"?plans:plans.filter(p=>p.id!==old.id));close();toast("Đã xóa.");render()}catch(err){toast(err.message,true)}finally{busy=false}}});
+ root.addEventListener("click",async e=>{const b=e.target.closest("[data-car]");if(!b||busy)return;e.stopPropagation();const a=b.dataset.car,id=b.dataset.id;if(a==="reload"){await load();return}if(!ready)return;if(a==="newVehicle")vehicleEditor();else if(a==="editVehicle")vehicleEditor(vehicles.find(v=>v.id===id));else if(a==="viewVehicle"){selected=id;historyLimit=20;render();root.querySelector("#maintenanceHeading")?.scrollIntoView({behavior:"smooth",block:"start"})}else if(a==="newPlan")planEditor();else if(a==="importExcel")importExcel();else if(a==="exportExcel")exportExcel();else if(a==="readExcel")await parseExcel();else if(a==="excelTemplate"){try{downloadXlsx([EXCEL_HEADERS,["Dầu máy","XeSH_SaiGon",150000,"2026-10-01","Ví dụ, có thể xóa",10000,null,6,3000]],"Mau-nhap-bao-duong.xlsx");}catch(err){toast(err.message,true)}}else if(a==="partDetails")partDetails(plans.find(p=>p.id===id));else if(a==="editPlan")settingsEditor(plans.find(p=>p.id===id));else if(a==="editHistory")historyEditor(plans.find(p=>p.id===id),Number(b.dataset.index),b.dataset.from);else if(a==="moreHistory"){historyLimit+=20;showHistory()}else if(a==="replace")replacementEditor(plans.find(p=>p.id===id));else if(a==="cancel")returnFromEditor();else if(a==="delete"&&editing?.old){const {kind,old}=editing;if(kind==="vehicle"&&plans.some(p=>p.vehicle_id===old.id))return toast("Hãy xóa các lịch của xe trước.",true);if(!confirm(kind==="vehicle"?"Xóa xe này? Không thể hoàn tác.":"Xóa phụ tùng cùng toàn bộ lịch sử trong bản ghi này? Không thể hoàn tác."))return;busy=true;try{if(remote)await cloud.tableDelete(kind==="vehicle"?VT:PT,old.id,old.revision);setRows(kind==="vehicle"?vehicles.filter(v=>v.id!==old.id):vehicles,kind==="vehicle"?plans:plans.filter(p=>p.id!==old.id));close();toast("Đã xóa.");render()}catch(err){toast(err.message,true)}finally{busy=false}}});
  root.addEventListener("submit",async e=>{
   if(e.target.id!=="carForm")return;e.preventDefault();e.stopPropagation();if(busy||!editing)return;
-  let data=Object.fromEntries(new FormData(e.target)),{kind,old}=editing,odoUpdated=false;busy=true;e.target.querySelectorAll("button").forEach(b=>b.disabled=true);
+  let data=Object.fromEntries(new FormData(e.target)),{kind,old,index,from}=editing,odoUpdated=false;busy=true;e.target.querySelectorAll("button").forEach(b=>b.disabled=true);
   try{
    let payload,table,v,nextVehicle,isReplacement=kind==="replace";
    if(kind==="import"){await applyImport(editing);return}
    if(kind==="vehicle"){
-    table=VT;payload=normalizeVehicle(data);if(plans.some(p=>p.vehicle_id===old?.id&&p.last_km>payload.odometer))throw Error("Km hiện tại không được nhỏ hơn km đã ghi khi thay phụ tùng.");
+    table=VT;payload=normalizeVehicle(data);if(plans.some(p=>p.vehicle_id===old?.id&&repairLedger(p).some(r=>Number(r.km)>payload.odometer)))throw Error("Km hiện tại không được nhỏ hơn km đã ghi khi thay phụ tùng.");
    }else{
     table=PT;v=vehicles.find(v=>v.id===(old?.vehicle_id||data.vehicle_id));if(!v)throw Error("Chọn xe.");
+    if(kind==="settings"){
+     if(partKey(data.part)!==partKey(old.part)&&findPartPlan(plans,v.id,data.part,old.id))throw Error("Tên này đã có lịch thay.");
+     const checked=normalizePlan({...old,...data,vehicle_id:v.id},today(),v,{allowHistoryOnly:true});
+     payload={part:checked.part,interval_days:checked.interval_days,interval_months:checked.interval_months,interval_km:checked.interval_km};
+    }else{
     if(kind==="plan"&&!old){
      old=findPartPlan(plans,v.id,data.part);
      if(remote){const latest=findPartPlan(await cloud.tableList(PT),v.id,data.part);
@@ -182,18 +225,22 @@ export function mountVehicles(root,{cloud,today,toast,fmtDate}){
     }else if(kind==="plan"&&old&&partKey(data.part)!==partKey(old.part)&&findPartPlan(plans,v.id,data.part,old.id)){
      throw Error("Tên này đã có lịch thay. Hãy dùng Ghi đã thay để cập nhật lịch đó.");
     }
-    const enteredKm=kind==="replace"?data.replace_km:data.last_km;
+    const enteredKm=kind==="history"?data.repair_km:kind==="replace"?data.replace_km:data.last_km;
     const odo=Number(enteredKm);
     nextVehicle=Number.isInteger(odo)&&odo>Number(v.odometer)&&odo<=10000000?{...v,odometer:odo}:v;
-    if(isReplacement){
+    if(kind==="history"){
+     if(!remote){const fresh=JSON.parse(localStorage.getItem(LOCAL)||"{}");if(JSON.stringify(fresh.plans)!==JSON.stringify(plans)||JSON.stringify(fresh.vehicles)!==JSON.stringify(vehicles))throw Error("Dữ liệu trên thiết bị đã thay đổi. Hủy và đồng bộ lại trước khi sửa.");}
+     payload=editRepair(old,index,{date:data.repair_date,km:enteredKm,price:data.price,notes:data.notes},today(),nextVehicle);
+    }else if(isReplacement){
      payload=replacementWithPrice(old,kind==="replace"?data.replace_date:data.last_date,enteredKm,data.price,today(),nextVehicle,data.notes);
      if(payload.notes?.length>2000)throw Error("Ghi chú quá dài.");
     }else payload=planWithPrice({...data,vehicle_id:v.id},today(),nextVehicle,old);
     // Validate the complete repair before changing the odometer. If the second
     // write fails, the observed odometer is still valid and the repair isn't lost.
     if(nextVehicle!==v){const saved=await persist(VT,{odometer:nextVehicle.odometer},v);put(VT,v,saved);odoUpdated=true;}
+    }
    }
-   let result=await persist(table,payload,old);put(table,old,result);close();toast(isReplacement?"Đã ghi lần thay mới và tính hạn theo chu kỳ cũ.":"Đã lưu.");render();
+   let result=await persist(table,payload,old);put(table,old,result);close();toast(isReplacement?"Đã ghi lần thay mới và tính hạn theo chu kỳ cũ.":kind==="history"?"Đã cập nhật lần thay.":"Đã lưu.");render();if(from==="part"&&result.vehicle_id){partDetails(findPartPlan(plans,result.vehicle_id,result.part));}
   }catch(err){toast((odoUpdated?"Đã cập nhật km xe; chưa lưu được lần thay. ":"")+err.message,true);e.target.querySelectorAll("button").forEach(b=>b.disabled=false)}finally{busy=false}
  });
  load();

@@ -52,3 +52,31 @@ export function compactDueLabels(d){
  }
  return labels;
 }
+
+// Read every repair, including the current repair and older duplicate plans.
+// The index identifies the entry in this exact plan revision, not its date/km.
+export function repairLedger(plan){
+ const current=logRows(plan).findLast(r=>isCurrent(r,plan))||{};
+ const {current:tag,...rest}=current;
+ return [...previousRepairs(plan),{...rest,date:plan.last_date,km:Number(plan.last_km),price:latestPrice(plan),notes:str(plan.notes)}];
+}
+export function repairEntries(plans,vehicleId="all",part=null){
+ return plans.filter(p=>(vehicleId==="all"||p.vehicle_id===vehicleId)&&(part===null||partKey(p.part)===partKey(part)))
+  .flatMap(p=>{const ledger=repairLedger(p);return ledger.map((r,index)=>({...r,price:r.price??null,notes:str(r.notes),planId:p.id,index,vehicleId:p.vehicle_id,part:p.part,current:index===ledger.length-1}))})
+  .sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.km)-Number(a.km)||Number(b.current)-Number(a.current)||String(a.planId).localeCompare(String(b.planId))||b.index-a.index);
+}
+// Correct exactly one entry and reselect the chronological latest.
+export function editRepair(plan,index,data,today,vehicle){
+ const ledger=repairLedger(plan);
+ if(!Number.isInteger(index)||index<0||index>=ledger.length)throw Error("Không tìm thấy lần thay. Đồng bộ lại trước khi sửa.");
+ if(plan.vehicle_id!==vehicle?.id)throw Error("Xe không hợp lệ.");
+ const date=str(data.date),km=integer(data.km,0,10000000,"Số km lúc thay"),price=normalizePrice(data.price),notes=str(data.notes);
+ if(!validDate(date)||date>today)throw Error("Ngày thay không hợp lệ hoặc lớn hơn hôm nay.");
+ if(notes.length>2000)throw Error("Ghi chú quá dài.");
+ if(km>Number(vehicle.odometer))throw Error("Số km lúc thay lớn hơn công-tơ-mét xe.");
+ if(ledger.length>500)throw Error("Lịch sử vượt giới hạn 500 bản ghi. Không lưu để tránh mất dữ liệu.");
+ ledger[index]={...ledger[index],date,km,price,notes};
+ ledger.sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.km)-Number(b.km));
+ const last=ledger.pop();
+ return {last_date:last.date,last_km:Number(last.km),notes:str(last.notes),history:[...ledger,{...last,price:last.price??null,current:true}]};
+}
