@@ -1,13 +1,13 @@
-SỔ SỰ KIỆN v3.5 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
+SỔ SỰ KIỆN v3.6 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
 
 NÂNG CẤP (KHÔNG XÓA DATABASE)
 1. Supabase project hiện tại > SQL Editor > New query: chạy toàn bộ migration-v3.1.sql.
    Tệp tương thích v1.1/v2.0/v3.0. Nếu project mới, chạy schema.sql.
-2. Giải nén SoSuKien-v3.5-source.zip, chép đè vào repo GitHub hiện có,
+2. Giải nén SoSuKien-v3.6-source.zip, chép đè vào repo GitHub hiện có,
    giữ .git và chép cả .github/workflows, dist, supabase, scripts, tests.
    Xóa ZIP mã nguồn phiên bản cũ khỏi dist.
 3. git add .
-   git commit -m "Upgrade to v3.5"
+   git commit -m "Upgrade to v3.6"
    git push origin main
 4. GitHub > Settings > Pages > Source: GitHub Actions. Kiểm tra workflow thành công.
 5. Mở website và đăng nhập bằng tài khoản cũ. Không nhập lại Project URL/key.
@@ -47,3 +47,6 @@ Cần tạo Groq API key (Free), bật chính sách dữ liệu phù hợp, tri�
 5. Phụ tùng mới không có chu kỳ chỉ lưu lịch sử và hiển thị Chưa đặt chu kỳ, không đưa ra nhắc hạn sai. Sau này mở Chi tiết / sửa để đặt chu kỳ. Ghi chú từng lần thay mới được giữ lại. Bản v3.4 chưa lưu ghi chú của các lần cũ nên không thể phục hồi ghi chú đã mất.
 6. Xuất Excel xuất từng lần sửa (cũ và mới nhất), giá bằng VNĐ, ngày ISO YYYY-MM-DD, ghi chú và chu kỳ. Xuất theo xe đang lọc hoặc tất cả xe, không phụ thuộc lọc trạng thái. File .xlsx được tạo trên thiết bị, không cần API hay dịch vụ xử lý Excel.
 7. Nhập nhiều nhóm vào Supabase dùng nhiều thao tác ghi; nếu lỗi giữa chừng, ứng dụng thông báo số nhóm đã lưu, đồng bộ và cho nhập lại, bỏ qua dữ liệu đã trùng. Nên xuất backup Excel trước khi nhập hàng loạt.
+
+## v3.6 — Tổng quan phụ tùng gọn
+Lịch trình thay thế hiển thị tên phụ tùng, ngày thay gần nhất (DD/MM/YYYY), km và giá trên dòng bên dưới. Bên phải có trạng thái và km quá hạn/còn lại; với hạn theo ngày, hiển thị số ngày nếu chưa đặt km hoặc mốc ngày đang sắp đến/đã đến. Phần tên xe chỉ hiện khi xem nhiều xe cùng lúc. Bấm vào mỗi dòng để mở chi tiết, xem mốc thay tiếp theo, sửa chu kỳ hoặc ghi đã thay. Trên màn hình rất hẹp, dòng thông tin có thể xuống hàng để không cắt chữ. Không đổi dữ liệu hoặc SQL so với v3.5.

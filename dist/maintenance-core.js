@@ -36,3 +36,19 @@ export function replacementWithPrice(plan,date,km,price,today,vehicle,notes=""){
 }
 export function cycleText(p){return [p.interval_days?Number(p.interval_days).toLocaleString("vi-VN")+" ngày":null,p.interval_months?Number(p.interval_months).toLocaleString("vi-VN")+" tháng":null,p.interval_km?Number(p.interval_km).toLocaleString("vi-VN")+" km":null].filter(Boolean).join(" / ")||"Chưa đặt"}
 export function activePartPlans(plans){return plans.filter(p=>findPartPlan(plans,p.vehicle_id,p.part)?.id===p.id)}
+
+// Compact overview: prioritize distance, but never hide a time-based deadline
+// when it is the reason a part is due, overdue or due soon.
+export function compactDueLabels(d){
+ const labels=[];
+ const distance=d.remainingKm,days=d.remainingDays;
+ if(distance!=null){
+  const amount=Math.abs(distance).toLocaleString("vi-VN")+" km";
+  labels.push({text:distance<0?"Quá "+amount:"Còn "+amount,urgent:distance<=0});
+ }
+ if(days!=null&&(distance==null||days<=30)){
+  const amount=Math.abs(days).toLocaleString("vi-VN")+" ngày";
+  labels.push({text:days<0?"Quá "+amount:days===0?"Đến hạn hôm nay":"Còn "+amount,urgent:days<=0});
+ }
+ return labels;
+}

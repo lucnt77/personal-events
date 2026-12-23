@@ -60,3 +60,38 @@
 .excel-table td:last-child{min-width:140px;max-width:250px;overflow-wrap:anywhere}
 .due-chip.unplanned{background:#eceeea;color:#68756a}
 .history-list small{display:block;color:#5f7067;white-space:pre-wrap}
+
+/* v3.6 — compact two-line repair overview */
+.compact-maintenance-list{padding:0 14px}
+.compact-maintenance-row{padding:0}
+.maintenance-overview{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;border-radius:0}
+.maintenance-overview:hover{background:#f7faf7}
+.maintenance-overview:focus-visible{outline:2px solid #297b60;outline-offset:3px}
+.maintenance-primary{display:grid;gap:5px;min-width:0}
+.maintenance-name{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+.maintenance-name strong{font-size:16px;line-height:1.25;color:#294337;overflow-wrap:anywhere}
+.maintenance-vehicle-name{font-size:12px;color:#718579;line-height:1.25;overflow-wrap:anywhere}
+.maintenance-last{display:flex;flex-wrap:wrap;column-gap:7px;row-gap:3px;align-items:center;color:#657b6c;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.maintenance-last>span{white-space:nowrap}
+.maintenance-last>span+span:before{content:"·";display:inline-block;margin-right:7px;color:#8c9a90}
+.maintenance-price{color:#385e4a;font-weight:600}
+.maintenance-status{display:grid;justify-items:end;gap:3px;align-content:center;min-width:102px;text-align:right}
+.maintenance-status .due-chip{font-size:12px;line-height:1.2;padding:5px 8px;white-space:nowrap}
+.maintenance-distance{font-size:13px;line-height:1.25;font-weight:600;color:#416b50;font-variant-numeric:tabular-nums;white-space:nowrap}
+.maintenance-distance.urgent{color:#a74037}
+.maintenance-detail-summary{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.maintenance-detail-summary>div{display:grid;gap:3px}
+.maintenance-detail-summary button{white-space:nowrap}
+@media(max-width:620px){
+ .compact-maintenance-list{padding:0 10px}
+ .maintenance-overview{gap:6px;min-height:59px;padding:9px 0}
+ .maintenance-name{gap:3px 6px}
+ .maintenance-name strong{font-size:15px}
+ .maintenance-vehicle-name{font-size:12px}
+ .maintenance-primary{gap:4px}
+ .maintenance-last{font-size:12px;column-gap:4px;row-gap:2px}
+ .maintenance-last>span+span:before{margin-right:4px}
+ .maintenance-status{min-width:85px}
+ .maintenance-status .due-chip{font-size:11px;padding:4px 6px}
+ .maintenance-distance{font-size:12px}
+}
