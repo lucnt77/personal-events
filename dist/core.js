@@ -63,7 +63,9 @@ export function normalizeEvent(data){
  if(map_url.length>2048)throw new Error("Đường dẫn Google Maps quá dài.");
  const invitation_path=wedding?s(data.invitation_path):"";
  if(invitation_path&&!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(invitation_path))throw new Error("Đường dẫn thiệp không hợp lệ.");
- return {title:t,event_date:d,event_time:time?time.slice(0,5):null,category:cat,recurrence:rec,location,notes,calendar_type,lunar_year:l?.year??null,lunar_month:l?.month??null,lunar_day:l?.day??null,lunar_leap:l?.leap??false,wedding_relation:relation,gift_amount:gift,map_url:map_url||null,invitation_path:invitation_path||null};
+ const reminder_days=data.reminder_days===null||data.reminder_days===undefined||data.reminder_days===""?null:Number(data.reminder_days);
+ if(reminder_days!==null&&(!Number.isInteger(reminder_days)||reminder_days<0||reminder_days>365))throw new Error("Số ngày nhắc trước từ 0 đến 365.");
+ return {reminder_days,title:t,event_date:d,event_time:time?time.slice(0,5):null,category:cat,recurrence:rec,location,notes,calendar_type,lunar_year:l?.year??null,lunar_month:l?.month??null,lunar_day:l?.day??null,lunar_leap:l?.leap??false,wedding_relation:relation,gift_amount:gift,map_url:map_url||null,invitation_path:invitation_path||null};
 }
 export function seedDemo(today=dateKey()){let offset=n=>addDays(today,n);return [
  {title:"Sinh nhật mẹ",event_date:offset(3),event_time:"18:00",category:"birthday",recurrence:"yearly",location:"Nhà",notes:"Chuẩn bị bánh và hoa."},
@@ -74,3 +76,10 @@ export function seedDemo(today=dateKey()){let offset=n=>addDays(today,n);return 
  {title:"Bữa cơm gia đình",event_date:offset(-4),event_time:"19:00",category:"family",recurrence:"none",location:"Nhà",notes:""}
  ].map(e=>({...e,id:crypto.randomUUID()}))}
 export function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+// Remind for the nearest occurrence only, including the event day.
+export function dueReminders(events,today){return events.map(event=>({event,date:nextDate(event,today),days:dayDiff(nextDate(event,today),today)})).filter(x=>x.event.reminder_days!=null&&x.days>=0&&x.days<=Number(x.event.reminder_days)).sort((a,b)=>a.date.localeCompare(b.date));}
+export function orderedEvents(events,today,status="all"){
+ const upcoming=sortEvents(events.filter(e=>nextDate(e,today)>=today),today),past=sortEvents(events.filter(e=>nextDate(e,today)<today),today,true);
+ return status==="upcoming"?upcoming:status==="past"?past:[...upcoming,...past];
+}

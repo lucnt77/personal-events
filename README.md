@@ -1,20 +1,29 @@
-# Sổ Sự Kiện v2.0 — Lịch âm dương & sổ đám cưới
+# Sổ Sự Kiện v3.0 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
 Ứng dụng HTML/CSS/JavaScript thuần, Supabase Auth/Postgres/Storage, GitHub Pages.
 
-## Nâng cấp v1.1 (giữ nguyên dữ liệu)
+## Nâng cấp v1.1/v2.0 (giữ nguyên dữ liệu)
 1. Sao lưu JSON thông tin sự kiện và sao lưu cơ sở dữ liệu nếu có.
-2. Trong project Supabase hiện tại, mở SQL Editor > New query. Chạy toàn bộ `supabase/migration-v2.sql` (hoặc tải migration-v2.sql từ giao diện). Không xóa bảng, không tạo project mới. Các ngày v1.1 được giữ nguyên là ngày dương lịch. Các trường mới có giá trị mặc định/null.
-3. Giải nén ZIP v2.0, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn v1.1 đã cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
+2. Trong project Supabase hiện tại, mở SQL Editor > New query. Chạy toàn bộ `supabase/migration-v3.sql` (hoặc tải migration-v3.sql từ giao diện). Không xóa bảng, không tạo project mới. Ngày, lịch lặp, ảnh thiệp và tiền mừng hiện có được giữ nguyên (migration v2 được chạy lại an toàn, rồi thêm v3). Các trường mới có giá trị mặc định/null.
+3. Giải nén ZIP v3.0, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
 4. Commit, push main:
    ```bash
    git add .
-   git commit -m "feat: v2.0 lunar calendar and wedding journal"
+   git commit -m "feat: v3.0 reminders encrypted vault maintenance"
    git push origin main
    ```
 5. Settings > Pages > Source chọn GitHub Actions, kiểm tra Actions > Deploy GitHub Pages thành công. Nếu checkout của một run cũ không tìm thấy ref, chạy workflow mới trên main mới nhất, không rerun commit đã mất. Mở website, đăng nhập tài khoản Supabase cũ. Nếu hiện thông báo cần migration, chạy SQL rồi đồng bộ lại.
 
 ## Dự án mới
-Chạy toàn bộ `dist/schema.sql` (schema gốc + migration) trong SQL Editor. Bật Email/password trong Authentication, đặt Site URL theo website triển khai. Tạo tài khoản hoặc đăng nhập sau khi xác minh email. `supabase/schema.sql` là schema gốc v1; `supabase/migration-v2.sql` là phần nâng cấp.
+Chạy toàn bộ `dist/schema.sql` (schema gốc + migration) trong SQL Editor. Bật Email/password trong Authentication, đặt Site URL theo website triển khai. Tạo tài khoản hoặc đăng nhập sau khi xác minh email. `supabase/schema.sql` là schema gốc v1; `supabase/migration-v3.sql` là phần nâng cấp.
+
+## Nhắc sự kiện
+Trong chi tiết sự kiện đặt số ngày nhắc trước 0–365; để trống tắt nhắc. Lịch âm dương gộp tất cả/sắp tới/đã qua, ngày gần nhất trước. Lặp lại hiển thị lần kế tiếp (không tạo bản ghi cho mỗi lần). Hiển thị số ngày còn lại. Bảng nhắc luôn hoạt động khi mở web. Nếu trình duyệt cho phép, bật thông báo bằng nút trong trang; kiểm tra mỗi phút và khi đồng bộ/trở lại tab. Thông báo chung không chứa tiêu đề sự kiện, hạn chế để lộ thông tin trên màn hình khóa. Không có push/email khi đóng website; hỗ trợ tùy trình duyệt. Mỗi phiên tab hạn chế nhắc trùng theo ngày/sự kiện.
+
+## Kho mật khẩu cá nhân
+Đăng nhập Supabase, tạo Master Password riêng (ít nhất 12 ký tự, ưu tiên cụm mật khẩu dài duy nhất). Không có khôi phục Master Password: quên thì không thể giải mã. Mọi trường của mục được mã hóa AES-256-GCM trên trình duyệt, IV 96-bit ngẫu nhiên mỗi lần ghi, dữ liệu bổ sung gắn với UID/id; PBKDF2-HMAC-SHA-256 600.000 vòng và salt 128-bit; verifier mã hóa, khóa không export và giữ trong bộ nhớ. Supabase nhận bản mã và metadata kỹ thuật, RLS giới hạn từng tài khoản. Không gửi mật khẩu/Master Password vào REST. Tự khóa khi rời mục, ẩn tab hoặc 5 phút không hoạt động. Không sao lưu kho ở JSON sự kiện. Không lưu master hay khóa trong localStorage/sessionStorage. Clipboard do hệ điều hành quản lý: xóa sau khi sao chép. Không chuyển giao mật khẩu sang tool khác. Không dùng trang HTTP; không nhập dữ liệu thật cho đến khi đã kiểm tra RLS hai tài khoản. Chưa có kiểm toán an ninh độc lập; bảo vệ thiết bị, repo GitHub, tài khoản Supabase, hạn chế lưu tài khoản nhạy cảm/quan trọng trong bản thử nghiệm. Mã hóa phía máy khách không chống được mã JavaScript độc hại hoặc thiết bị bị xâm nhập; không khẳng định mức bảo mật như trình quản lý mật khẩu chuyên dụng.
+
+## Bảo dưỡng xe
+Thêm xe với loại, biển số, công-tơ-mét hiện tại. Lập kế hoạch từng phụ tùng, ngày/km lần thay gần nhất, chu kỳ theo ngày hoặc tháng và/hoặc chu kỳ km. Khi một mốc đến hạn, kế hoạch được đánh dấu. Hạn sắp tới mặc định trong 30 ngày hoặc 500 km (ngưỡng hiển thị, không phải khuyến cáo bảo dưỡng); chọn chu kỳ theo hướng dẫn nhà sản xuất. Cập nhật số km xe thủ công, ghi đã thay để lưu lịch sử trước và tính hạn kế tiếp. Dữ liệu từng xe và kế hoạch được đồng bộ riêng, dùng revision để không ghi đè thay đổi từ thiết bị khác. JSON sự kiện không chứa kho mật khẩu hoặc dữ liệu xe.
 
 ## Supabase và bảo mật
 Project URL và publishable key đã tích hợp trong dist/supabase-config.js. Có thể cấu hình hai Repository Variables SUPABASE_URL và SUPABASE_PUBLISHABLE_KEY nếu muốn đổi project. Không dùng service_role, secret key hoặc thông tin đăng nhập trong source. Dữ liệu cá nhân không lưu trong Git.
@@ -29,7 +38,7 @@ Không cần cấu hình lại khi mở máy mới; chỉ đăng nhập. Không 
 - Lặp năm dương: 29/2 dùng 28/2 trong năm không nhuận. Lặp năm âm: cùng ngày/tháng âm; nếu ngày 30 không có dùng 29. Sự kiện đặt tháng nhuận ưu tiên tháng nhuận cùng số nếu có, nếu không dùng tháng thường. Ngày gốc không đổi.
 - Ngày âm được quy đổi và lưu cùng ngày dương gốc. Lịch tháng hiển thị cả hai lịch và điểm đánh dấu sự kiện. Hằng ngày dùng ngày lịch, không phải thời gian tính bằng giờ.
 - Đám cưới lưu người/tiêu đề, nhóm quan hệ, ngày giờ, tiền mừng VND, địa chỉ, link Google Maps và ảnh thiệp. Các đám cưới cũ không có nhóm quan hệ hiển thị Khác. Link Maps có thể tạo từ địa chỉ text. Tiền mừng để trống khác với 0.
-- Không có nhắc đẩy nền. Đếm ngược theo ngày lịch Việt Nam (UTC+7).
+- Chỉ nhắc khi mở website, không có thông báo đẩy nền. Đếm ngược theo ngày lịch Việt Nam (UTC+7).
 
 ## Chạy và kiểm tra
 `npm test` chạy test Node, không cần cài dependencies. `python3 -m http.server 8000 --directory dist`, mở http://localhost:8000. Có cấu hình nhúng sẽ yêu cầu đăng nhập; chế độ chưa cấu hình cho phép dữ liệu cục bộ, không lưu ảnh thiệp.

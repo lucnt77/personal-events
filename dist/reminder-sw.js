@@ -1,0 +1,2 @@
+// Only displays reminders requested by the active page. No background data, caching, or push subscriptions.
+self.addEventListener("notificationclick",event=>{event.notification.close();event.waitUntil((async()=>{const url=new URL("./#calendar",self.registration.scope).href;for(const client of await self.clients.matchAll({type:"window",includeUncontrolled:true})){if(client.url.startsWith(self.registration.scope)){await client.focus();await client.navigate(url);return}}await self.clients.openWindow(url)})())});

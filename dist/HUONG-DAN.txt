@@ -1,29 +1,24 @@
-SỔ SỰ KIỆN v2.0 — LỊCH ÂM DƯƠNG & SỔ ĐÁM CƯỚI
+SỔ SỰ KIỆN v3.0 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
 
 NÂNG CẤP (KHÔNG XÓA DATABASE)
-1. Trong project Supabase hiện tại, SQL Editor > New query. Chạy toàn bộ migration-v2.sql.
-   Sự kiện cũ giữ ngày dương; thêm trường mới và bucket ảnh riêng.
-   Project mới thì chạy schema.sql thay vì chỉ migration.
-2. Giải nén SoSuKien-v2.0-source.zip, chép đè toàn bộ vào repo GitHub hiện có,
-   giữ .git, chép cả .github/workflows, dist, supabase, scripts, tests.
-   Xóa ZIP mã nguồn v1.1 cũ khỏi dist nếu còn.
+1. Supabase project hiện tại > SQL Editor > New query: chạy toàn bộ migration-v3.sql.
+   Tệp tương thích v1.1/v2.0. Nếu project mới, chạy schema.sql.
+2. Giải nén SoSuKien-v3.0-source.zip, chép đè vào repo GitHub hiện có,
+   giữ .git và chép cả .github/workflows, dist, supabase, scripts, tests.
+   Xóa ZIP mã nguồn phiên bản cũ khỏi dist.
 3. git add .
-   git commit -m "feat: v2.0 lunar calendar and wedding journal"
+   git commit -m "Upgrade to v3.0"
    git push origin main
-4. GitHub > Settings > Pages > Source: GitHub Actions.
-   Kiểm tra workflow Deploy GitHub Pages. Nếu một run cũ lỗi remote ref,
-   Run workflow mới trên nhánh main, không chạy lại run của commit đã mất.
-5. Mở website trên thiết bị khác và đăng nhập Supabase bằng tài khoản cũ.
-   Không nhập lại Project URL/key.
+4. GitHub > Settings > Pages > Source: GitHub Actions. Kiểm tra workflow thành công.
+5. Mở website và đăng nhập bằng tài khoản cũ. Không nhập lại Project URL/key.
 
-ẢNH THIỆP & DỮ LIỆU
-- Ảnh JPEG/PNG/WebP tối đa 6 MB, lưu ở bucket private personal-event-invitations.
-- Sổ cưới lọc theo quan hệ, tìm tên/địa chỉ, mở Maps, thống kê tiền mừng.
-- Xuất JSON chỉ sao lưu thông tin sự kiện, tải ảnh riêng trong chi tiết.
-- Không commit dữ liệu cá nhân hoặc secret key lên Git.
-
-LỊCH LẶP
-Ngày/tháng/năm, âm/dương. Tháng ngắn dùng ngày cuối tháng, lịch âm
-tháng thiếu ngày 30 dùng 29; tháng nhuận ưu tiên cùng tháng nhuận
-nếu lặp năm, nếu không có thì dùng tháng thường. Không sinh nhiều row.
-Âm lịch Việt Nam UTC+7; phạm vi 1900–2100, kiểm tra ngày sát mốc sóc.
+LỊCH: tất cả/sắp tới/đã qua trong Lịch âm dương, số ngày còn lại, nhắc 0–365 ngày.
+Thông báo trình duyệt cần cấp quyền; chỉ nhắc khi website mở, không đẩy nền.
+ẢNH THIỆP: riêng trên Supabase, JPEG/PNG/WebP tối đa 6 MB.
+MẬT KHẨU: tạo Master Password riêng >=12 ký tự; quên sẽ không thể khôi phục.
+AES-GCM 256-bit, PBKDF2 SHA-256 600.000 vòng, bản mã riêng theo tài khoản.
+Tự khóa 5 phút/rời tab. Chưa kiểm toán độc lập; không dùng cho dữ liệu quan trọng
+trước khi kiểm thử bảo mật. Không lưu master, khóa hoặc mật khẩu rõ lên Supabase.
+XE: thêm xe với số km hiện tại, mỗi phụ tùng có chu kỳ ngày/tháng hoặc km.
+Hạn tính theo mốc đến trước; ghi đã thay để lưu lần trước và tính hạn mới.
+JSON backup chỉ có thông tin sự kiện (không có hình thiệp, mật khẩu, xe).

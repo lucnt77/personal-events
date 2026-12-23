@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="theme-color" content="#f7f8f5"><meta name="description" content="Lịch và sổ lưu trữ sự kiện cá nhân">
 <title>Sổ Sự Kiện</title>
 <link rel="stylesheet" href="style.css">
@@ -9,15 +10,14 @@
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar">
-  <a class="brand" href="#home"><div class="brand-icon"><span>✦</span></div><div><strong>Sổ Sự Kiện</strong><small>Lịch âm dương · v2.0</small></div></a>
+  <a class="brand" href="#home"><div class="brand-icon"><span>✦</span></div><div><strong>Sổ Sự Kiện</strong><small>Không gian cá nhân · v3.0</small></div></a>
   <nav aria-label="Điều hướng">
     <div class="nav-caption">KHÔNG GIAN</div>
     <button class="nav-item active" data-view="home"><span class="ico">⌂</span>Tổng quan</button>
     <button class="nav-item" data-view="calendar"><span class="ico">▦</span>Lịch âm dương</button>
     <button class="nav-item" data-view="weddings"><span class="ico">♡</span>Sổ đám cưới</button>
-    <button class="nav-item" data-view="all"><span class="ico">☷</span>Tất cả sự kiện</button>
-    <button class="nav-item" data-view="upcoming"><span class="ico">◴</span>Sắp tới</button>
-    <button class="nav-item" data-view="past"><span class="ico">◷</span>Đã qua</button>
+    <button class="nav-item" data-view="vault"><span class="ico">⚿</span>Mật khẩu cá nhân</button>
+    <button class="nav-item" data-view="vehicles"><span class="ico">⚙</span>Bảo dưỡng xe</button>
     <div class="nav-caption second">DANH MỤC</div>
     <div id="categoryNav"></div>
   </nav>
@@ -43,6 +43,7 @@
 <div id="solarFields" class="field"><label for="date">Ngày dương lịch *</label><input id="date" name="date" type="date" required></div>
 <div id="lunarFields" hidden><div class="lunar-fields"><div class="field"><label for="lunarYear">Năm âm</label><input id="lunarYear" type="number" min="1899" max="2100"></div><div class="field"><label for="lunarMonth">Tháng âm</label><select id="lunarMonth"></select></div><div class="field"><label for="lunarDay">Ngày âm</label><input id="lunarDay" type="number" min="1" max="30"></div></div><p id="lunarPreview" class="date-preview" aria-live="polite"></p></div>
 <div class="fields"><div class="field"><label for="category">Danh mục</label><select id="category" name="category"></select></div><div class="field"><label for="repeat">Lặp lại</label><select id="repeat" name="recurrence"><option value="none">Không lặp</option><option value="daily">Mỗi ngày</option><option value="monthly">Mỗi tháng</option><option value="yearly">Mỗi năm</option></select></div></div>
+<div class="field"><label for="reminderDays">Nhắc trước (số ngày)</label><input id="reminderDays" name="reminder_days" type="number" min="0" max="365" step="1" placeholder="Ví dụ: 7"><small class="more-info">Để trống: không nhắc. 0: nhắc vào ngày sự kiện.</small></div>
 <div class="field"><label for="location">Địa điểm</label><input id="location" name="location" maxlength="160" placeholder="Thêm địa điểm"></div>
 <section id="weddingFields" class="wedding-fields" hidden><h3>Thông tin đám cưới</h3>
 <div class="fields"><div class="field"><label for="relation">Nhóm quan hệ</label><select id="relation" name="wedding_relation"><option value="friend">Bạn bè</option><option value="colleague">Đồng nghiệp</option><option value="family">Gia đình</option><option value="other">Khác</option></select></div><div class="field"><label for="gift">Tiền mừng (VNĐ)</label><input id="gift" name="gift_amount" type="number" min="0" max="999999999999" step="1" placeholder="500000"></div></div>
