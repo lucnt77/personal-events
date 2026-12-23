@@ -179,3 +179,22 @@
  .repair-history-end>strong{font-size:13px}
  .repair-detail-heading{align-items:flex-start}
 }
+
+/* v3.8 — multi-day events and installable app */
+.app-logo{object-fit:cover;display:block;flex-shrink:0;border-radius:12px;box-shadow:0 2px 6px #185c4a26}
+.event-row-status .ongoing{background:#dff0e7;color:#1c684b;max-width:160px;white-space:normal;text-align:right;line-height:1.25}
+.duration-control{display:grid;gap:5px;grid-template-columns:1fr 1.5fr;align-items:center}
+.duration-control label{margin:0}
+#endDateField[hidden],.duration-control[hidden]{display:none!important}
+#endDateField small{margin:0}
+.install-dialog{width:min(440px,calc(100vw - 24px))}
+.install-intro{display:flex;align-items:center;gap:13px;margin:10px 0 20px}
+.install-logo{width:64px;height:64px;flex-shrink:0;border-radius:16px;box-shadow:0 4px 12px #185c4a26}
+.install-intro strong{font-size:17px;color:#25483b}
+.install-intro p{font-size:14px;line-height:1.5;margin:4px 0 0;color:#697e70}
+.install-platform{border-top:1px solid #dce5de;padding:12px 0}
+.install-platform strong{font-size:15px;color:#25483b}
+.install-platform p{font-size:14px;line-height:1.5;margin:5px 0 0;color:#526b5d}
+.install-done{width:100%;margin-top:17px}
+.login-install{width:100%;margin:6px 0 10px}
+@media(max-width:620px){.event-row-status .ongoing{max-width:105px;font-size:11px}.event-filters{flex-wrap:wrap}.event-filters button{font-size:12px;padding:8px 10px}.duration-control{grid-template-columns:1fr 1.4fr}}

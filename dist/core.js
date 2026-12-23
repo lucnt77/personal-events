@@ -35,7 +35,28 @@ export function nextDate(e,today=dateKey()){
  }
  const current=annualDate(base,y);return current>=today?current:annualDate(base,y+1);
 }
-export function occursOn(e,key){return key>=e.event_date&&nextDate(e,key)===key}
+// Dates include both endpoints. Repeated ranges retain their original
+// duration (number of calendar days) even when the next start is lunar.
+export function eventDuration(e){return e.category!=="wedding"&&validDate(e.event_end_date||"")&&e.event_end_date>=e.event_date?dayDiff(e.event_end_date,e.event_date)+1:1}
+export function occurrenceEnd(e,start){return addDays(start,eventDuration(e)-1)}
+export function occurrenceOn(e,key){
+ if(key<e.event_date)return null;
+ const duration=eventDuration(e);
+ if(!["daily","monthly","yearly"].includes(e.recurrence))return key<=occurrenceEnd(e,e.event_date)?e.event_date:null;
+ if(e.recurrence==="daily")return key;
+ const earliest=addDays(key,1-duration);
+ let start=nextDate(e,earliest);
+ if(start<earliest||start>key)return null;
+ // In overlapping recurring ranges display the most recent active start.
+ while(true){const later=nextDate(e,addDays(start,1));if(later<=start||later>key)break;start=later}
+ return key<=occurrenceEnd(e,start)?start:null;
+}
+export function occursOn(e,key){return occurrenceOn(e,key)!==null}
+export function eventWindow(e,today=dateKey()){
+ const active=occurrenceOn(e,today),start=active||nextDate(e,today),end=occurrenceEnd(e,start);
+ const status=active&&eventDuration(e)>1?"ongoing":end<today?"past":"upcoming";
+ return {start,end,status,days:dayDiff(start,today),remainingDays:dayDiff(end,today),duration:eventDuration(e)};
+}
 export function mapLink(location,map){if(map)return safeMap(map);return location?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(location):""}
 export function safeMap(value){
  if(!value)return "";
@@ -83,7 +104,10 @@ export function normalizeEvent(data){
  if(!["solar","lunar"].includes(calendar_type))throw new Error("Loại lịch không hợp lệ.");
  const l=calendar_type==="lunar"?solarToLunar(d):null;
  if(calendar_type==="lunar"&&!l)throw new Error("Lịch âm chỉ hỗ trợ năm dương 1900–2100.");
- const wedding=cat==="wedding", relation=wedding?(s(data.wedding_relation)||"other"):null;
+ const wedding=cat==="wedding",rawEnd=s(data.event_end_date);
+ if(!wedding&&rawEnd&&(!validDate(rawEnd)||rawEnd<d||rawEnd>"2100-12-31"))throw new Error("Ngày kết thúc phải hợp lệ và không trước ngày bắt đầu (tối đa 31/12/2100).");
+ const event_end_date=!wedding&&rawEnd&&rawEnd!==d?rawEnd:null;
+ const relation=wedding?(s(data.wedding_relation)||"other"):null;
  if(wedding&&!Object.hasOwn(RELATIONS,relation))throw new Error("Nhóm quan hệ không hợp lệ.");
  const gift=wedding&&data.gift_amount!==null&&data.gift_amount!==undefined&&data.gift_amount!==""?Number(data.gift_amount):null;
  if(gift!==null&&(!Number.isSafeInteger(gift)||gift<0||gift>999999999999))throw new Error("Tiền mừng phải là số nguyên không âm, tối đa 999.999.999.999 ₫.");
@@ -93,7 +117,7 @@ export function normalizeEvent(data){
  if(invitation_path&&!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(invitation_path))throw new Error("Đường dẫn thiệp không hợp lệ.");
  const reminder_days=data.reminder_days===null||data.reminder_days===undefined||data.reminder_days===""?null:Number(data.reminder_days);
  if(reminder_days!==null&&(!Number.isInteger(reminder_days)||reminder_days<0||reminder_days>365))throw new Error("Số ngày nhắc trước từ 0 đến 365.");
- return {wedding_attended:wedding&&data.wedding_attended===true,reminder_days,title:t,event_date:d,event_time:time?time.slice(0,5):null,category:cat,recurrence:rec,location,notes,calendar_type,lunar_year:l?.year??null,lunar_month:l?.month??null,lunar_day:l?.day??null,lunar_leap:l?.leap??false,wedding_relation:relation,gift_amount:gift,map_url:map_url||null,invitation_path:invitation_path||null};
+ return {wedding_attended:wedding&&data.wedding_attended===true,reminder_days,title:t,event_date:d,event_end_date,event_time:time?time.slice(0,5):null,category:cat,recurrence:rec,location,notes,calendar_type,lunar_year:l?.year??null,lunar_month:l?.month??null,lunar_day:l?.day??null,lunar_leap:l?.leap??false,wedding_relation:relation,gift_amount:gift,map_url:map_url||null,invitation_path:invitation_path||null};
 }
 export function seedDemo(today=dateKey()){let offset=n=>addDays(today,n);return [
  {title:"Sinh nhật mẹ",event_date:offset(3),event_time:"18:00",category:"birthday",recurrence:"yearly",location:"Nhà",notes:"Chuẩn bị bánh và hoa."},
@@ -108,6 +132,11 @@ export function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"
 // Remind for the nearest occurrence only, including the event day.
 export function dueReminders(events,today){return events.map(event=>({event,date:nextDate(event,today),days:dayDiff(nextDate(event,today),today)})).filter(x=>x.event.reminder_days!=null&&x.days>=0&&x.days<=Number(x.event.reminder_days)).sort((a,b)=>a.date.localeCompare(b.date));}
 export function orderedEvents(events,today,status="all"){
- const upcoming=sortEvents(events.filter(e=>nextDate(e,today)>=today),today),past=sortEvents(events.filter(e=>nextDate(e,today)<today),today,true);
- return status==="upcoming"?upcoming:status==="past"?past:[...upcoming,...past];
+ const groups={ongoing:[],upcoming:[],past:[]};
+ for(const event of events){const w=eventWindow(event,today);groups[w.status].push({event,w})}
+ const tie=(a,b)=>(a.event.event_time||"").localeCompare(b.event.event_time||"")||String(a.event.title||"").localeCompare(String(b.event.title||""));
+ groups.ongoing.sort((a,b)=>a.w.end.localeCompare(b.w.end)||a.w.start.localeCompare(b.w.start)||tie(a,b));
+ groups.upcoming.sort((a,b)=>a.w.start.localeCompare(b.w.start)||tie(a,b));
+ groups.past.sort((a,b)=>b.w.end.localeCompare(a.w.end)||tie(a,b));
+ return (status==="all"?[...groups.ongoing,...groups.upcoming,...groups.past]:status==="upcoming"?[...groups.ongoing,...groups.upcoming]:(groups[status]||[])).map(x=>x.event);
 }

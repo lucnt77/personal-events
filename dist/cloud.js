@@ -20,7 +20,7 @@ export class Cloud {
   this.config=this.defaultConfig||legacy;
   this.session=safeParse(session.getItem(SESSION_KEY),null);
   if(this.session&&(this.session.url!==this.config?.url||!this.session.access_token||!this.session.refresh_token||!this.session.user?.id)) this.clearSession();
-  this.refreshing=null;
+  this.refreshing=null;this.rangeReady=false;
  }
  get managed(){return Boolean(this.defaultConfig)}
  setConfig(url,key){if(this.managed)throw new Error("Kết nối do quản trị viên cấu hình.");const config=validateConfig(url,key);if(this.config?.url!==config.url||this.config?.key!==config.key)this.clearSession();this.localStore.setItem(CONFIG_KEY,JSON.stringify(config));this.config=config}
@@ -49,6 +49,8 @@ export class Cloud {
  async logout(){try{if(this.session)await this.request("/auth/v1/logout",{method:"POST",auth:true})}finally{this.clearSession()}}
  async list(){const all=[];for(let offset=0;;offset+=500){const rows=await this.request("/rest/v1/personal_events?select=*&order=id&limit=500&offset="+offset,{auth:true});if(!Array.isArray(rows))throw new Error("Không thể đọc bảng personal_events.");all.push(...rows);if(rows.length<500)return all}}
  async checkSchema(){try{await this.request("/rest/v1/personal_events?select=calendar_type,lunar_year,lunar_month,lunar_day,lunar_leap,wedding_relation,gift_amount,map_url,invitation_path,reminder_days,wedding_attended&limit=1",{auth:true});return true}catch(e){if(/column|schema cache/i.test(e.message))return false;throw e}}
+ async checkRangeSchema(){try{await this.request("/rest/v1/personal_events?select=event_end_date&limit=1",{auth:true});this.rangeReady=true;return true}catch(e){this.rangeReady=false;if(/column|schema cache/i.test(e.message))return false;throw e}}
+ eventPayload(event){if(this.rangeReady||!Object.hasOwn(event,"event_end_date"))return event;if(event.event_end_date!=null)throw new Error("Hãy chạy migration-v3.8.sql để lưu sự kiện nhiều ngày.");const {event_end_date,...rest}=event;return rest}
  invitationPath(path){if(typeof path!=="string"||!path.startsWith(this.user?.id+"/")||!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(path))throw new Error("Không có quyền truy cập thiệp.");return path.split("/").map(encodeURIComponent).join("/")}
  async storageRequest(path,{method="GET",body,type="application/json",raw=false,retried=false}={}){
   await this.ensureSession();const res=await fetch(this.config.url+"/storage/v1/object/"+path,{method,headers:{apikey:this.config.key,Authorization:"Bearer "+this.session.access_token,"Content-Type":type,"x-upsert":"false"},body,signal:AbortSignal.timeout(30000)});
@@ -65,7 +67,7 @@ export class Cloud {
  async tableInsert(table,data){const rows=await this.request(this.tablePath(table),{method:"POST",auth:true,headers:{Prefer:"return=representation"},body:{...data,user_id:this.user.id}});if(!Array.isArray(rows)||rows.length!==1)throw new Error("Không thể lưu dữ liệu.");return rows[0]}
  async tableUpdate(table,id,revision,data){const rows=await this.request(this.tablePath(table)+"?id=eq."+encodeURIComponent(id)+"&revision=eq."+Number(revision),{method:"PATCH",auth:true,headers:{Prefer:"return=representation"},body:{...data,revision:Number(revision)+1}});if(!Array.isArray(rows)||rows.length!==1)throw new Error("Dữ liệu đã thay đổi trên thiết bị khác. Đồng bộ lại trước khi sửa.");return rows[0]}
  async tableDelete(table,id,revision){const rows=await this.request(this.tablePath(table)+"?id=eq."+encodeURIComponent(id)+"&revision=eq."+Number(revision),{method:"DELETE",auth:true,headers:{Prefer:"return=representation"}});if(!Array.isArray(rows)||rows.length!==1)throw new Error("Dữ liệu đã thay đổi. Đồng bộ lại trước khi xóa.")}
- async save(event,id){const update=Boolean(id), path="/rest/v1/personal_events"+(update?"?id=eq."+encodeURIComponent(id):"");const data=await this.request(path,{method:update?"PATCH":"POST",auth:true,headers:{Prefer:"return=representation"},body:update?event:{...event,user_id:this.user.id}});if(!Array.isArray(data)||data.length!==1)throw new Error("Không thể lưu sự kiện. Kiểm tra quyền truy cập.");return data[0]}
+ async save(event,id){event=this.eventPayload(event);const update=Boolean(id), path="/rest/v1/personal_events"+(update?"?id=eq."+encodeURIComponent(id):"");const data=await this.request(path,{method:update?"PATCH":"POST",auth:true,headers:{Prefer:"return=representation"},body:update?event:{...event,user_id:this.user.id}});if(!Array.isArray(data)||data.length!==1)throw new Error("Không thể lưu sự kiện. Kiểm tra quyền truy cập.");return data[0]}
  async delete(id){const rows=await this.request("/rest/v1/personal_events?id=eq."+encodeURIComponent(id),{method:"DELETE",auth:true,headers:{Prefer:"return=representation"}});if(!Array.isArray(rows)||rows.length!==1)throw new Error("Không tìm thấy sự kiện hoặc không có quyền xóa.")}
- async import(rows){if(!rows.length)return [];const data=await this.request("/rest/v1/personal_events",{method:"POST",auth:true,headers:{Prefer:"return=representation"},body:rows.map(e=>({...e,user_id:this.user.id}))});if(!Array.isArray(data)||data.length!==rows.length)throw new Error("Không thể nhập đầy đủ sự kiện.");return data}
+ async import(rows){if(!rows.length)return [];const data=await this.request("/rest/v1/personal_events",{method:"POST",auth:true,headers:{Prefer:"return=representation"},body:rows.map(e=>({...this.eventPayload(e),user_id:this.user.id}))});if(!Array.isArray(data)||data.length!==rows.length)throw new Error("Không thể nhập đầy đủ sự kiện.");return data}
 }

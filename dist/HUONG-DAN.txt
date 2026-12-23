@@ -1,13 +1,13 @@
-SỔ SỰ KIỆN v3.7 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
+SỔ SỰ KIỆN v3.8 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
 
 NÂNG CẤP (KHÔNG XÓA DATABASE)
 1. Supabase project hiện tại > SQL Editor > New query: chạy toàn bộ migration-v3.1.sql.
    Tệp tương thích v1.1/v2.0/v3.0. Nếu project mới, chạy schema.sql.
-2. Giải nén SoSuKien-v3.7-source.zip, chép đè vào repo GitHub hiện có,
+2. Giải nén SoSuKien-v3.8-source.zip, chép đè vào repo GitHub hiện có,
    giữ .git và chép cả .github/workflows, dist, supabase, scripts, tests.
    Xóa ZIP mã nguồn phiên bản cũ khỏi dist.
 3. git add .
-   git commit -m "Upgrade to v3.7"
+   git commit -m "Upgrade to v3.8"
    git push origin main
 4. GitHub > Settings > Pages > Source: GitHub Actions. Kiểm tra workflow thành công.
 5. Mở website và đăng nhập bằng tài khoản cũ. Không nhập lại Project URL/key.
@@ -55,3 +55,8 @@ Lịch trình thay thế hiển thị tên phụ tùng, ngày thay gần nhất 
 - Nút Ghi thay phụ tùng là thao tác chính; Thêm xe ở dưới danh sách xe. Nhập/Xuất Excel và Đồng bộ gọn ở góc trên bên phải.
 - Bấm tên phụ tùng để xem mọi lần thay (kể cả các bản ghi trùng tên cũ trên cùng xe), mới nhất trước. Mỗi dòng sửa được ngày, km, giá, ghi chú; cấu hình chu kỳ tách riêng. Có thể sửa từ lịch sử chung cuối trang, tìm theo tên/ghi chú, lọc xe và xem thêm 20 dòng mỗi lần.
 - Khi sửa ngày/km, lần mới nhất được xác định theo ngày rồi km, tính lại hạn dựa trên chu kỳ của lịch đang dùng; các dòng khác được giữ. Công-tơ-mét có thể tăng nếu km đã sửa lớn hơn hiện tại, không tự giảm. Dữ liệu cũ trùng tên không tự hợp nhất. Lưu bằng revision hiện có, không thêm SQL. Bản ghi cũ vượt giới hạn 500 lần không bị tự cắt bớt; ứng dụng báo lỗi nếu không thể lưu an toàn.
+
+## v3.8 — Sự kiện nhiều ngày và mini app (PWA)
+- Chạy một lần dist/migration-v3.8.sql trong Supabase SQL Editor rồi Đồng bộ. Trường event_end_date có thể NULL; sự kiện cũ không đổi, vẫn đọc/ghi sự kiện một ngày nếu chưa chạy SQL. Dự án mới dùng dist/schema.sql.
+- Tạo sự kiện > chọn Một ngày hoặc Nhiều ngày > chọn ngày bắt đầu và kết thúc (ngày kết thúc nhập dương lịch). Cả hai ngày đều được tính; người dùng xem Đang diễn ra trong suốt khoảng này. Nếu lặp âm/dương, lần tiếp theo giữ số ngày của khoảng gốc; ngày bắt đầu lặp theo quy tắc lịch đã có. Nhắc trước chỉ đếm ngày bắt đầu của mỗi lần lặp, không nhắc theo ngày kết thúc. Đám cưới giữ biểu mẫu một ngày.
+- Cài mini app: mở website HTTPS bằng Chrome Android > menu > Cài đặt ứng dụng (hoặc Thêm vào màn hình chính). iPhone mở Safari > Chia sẻ > Thêm vào MH chính > Mở dưới dạng ứng dụng web nếu có > Thêm. Có hướng dẫn ngay trong Cài đặt / Cài ứng dụng và màn hình đăng nhập. Không cần APK, App Store. PWA dùng mạng để đăng nhập/đồng bộ, không lưu dữ liệu cá nhân vào CacheStorage; nhắc thông báo khi app đang mở, chưa có push nền. Các trình duyệt hỗ trợ khác nhau, có thể cần đăng nhập lại khi mở mini app.

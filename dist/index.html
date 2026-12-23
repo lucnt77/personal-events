@@ -3,14 +3,18 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
-<meta name="theme-color" content="#f7f8f5"><meta name="description" content="Lịch và sổ lưu trữ sự kiện cá nhân">
+<meta name="theme-color" content="#185c4a"><meta name="description" content="Lịch và sổ lưu trữ sự kiện cá nhân">
 <title>Sổ Sự Kiện</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sổ Sự Kiện">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar">
-  <a class="brand" href="#home"><div class="brand-icon"><span>✦</span></div><div><strong>Sổ Sự Kiện</strong><small>Không gian cá nhân · v3.7</small></div></a>
+  <a class="brand" href="#home"><img class="brand-icon app-logo" src="icons/icon-192.png" alt=""><div><strong>Sổ Sự Kiện</strong><small>Không gian cá nhân · v3.8</small></div></a>
   <nav aria-label="Điều hướng">
     <div class="nav-caption">KHÔNG GIAN</div>
     <button class="nav-item active" data-view="home"><span class="ico">⌂</span>Tổng quan</button>
@@ -22,6 +26,7 @@
     <div id="categoryNav"></div>
   </nav>
   <div class="sidebar-bottom">
+    <button class="nav-item install-nav" data-action="install-app"><span class="ico">↓</span>Cài ứng dụng</button>
     <button class="nav-item" data-view="settings"><span class="ico">⚙</span>Cài đặt</button>
     <div class="account"><div class="avatar" id="avatar">CN</div><div class="account-info"><strong id="accountName">Cá nhân</strong><small id="accountMode">Dùng thử trên thiết bị</small></div></div>
   </div>
@@ -48,10 +53,12 @@
 <div class="field form-full" data-general><label for="calendarType">Loại lịch</label><select id="calendarType" name="calendar_type"><option value="solar">Dương lịch</option><option value="lunar">Âm lịch (Việt Nam)</option></select></div>
 <div id="lunarFields" class="form-full" hidden><div class="lunar-fields"><div class="field"><label for="lunarYear">Năm âm</label><input id="lunarYear" type="number" min="1899" max="2100"></div><div class="field"><label for="lunarMonth">Tháng âm</label><select id="lunarMonth"></select></div><div class="field"><label for="lunarDay">Ngày âm</label><input id="lunarDay" type="number" min="1" max="30"></div></div><p id="lunarPreview" class="date-preview" aria-live="polite"></p></div>
 <div id="solarFields" class="field"><label for="date" id="dateLabel">Ngày dương lịch *</label><input id="date" name="date" type="date" required></div>
+<div class="field form-full duration-control" data-general><label for="durationMode">Thời lượng</label><select id="durationMode"><option value="single">Một ngày</option><option value="range">Nhiều ngày</option></select></div>
+<div class="field form-full" id="endDateField" data-general hidden><label for="endDate">Ngày kết thúc (dương lịch) *</label><input id="endDate" name="end_date" type="date" max="2100-12-31"><small class="more-info" id="durationHint"></small></div>
 <div class="field"><label for="time">Giờ</label><input id="time" name="time" type="time"></div>
 <div class="field" data-general><label for="category">Danh mục</label><select id="category" name="category"></select></div>
 <div class="field" data-general><label for="repeat">Lặp lại</label><select id="repeat" name="recurrence"><option value="none">Không lặp</option><option value="daily">Mỗi ngày</option><option value="monthly">Mỗi tháng</option><option value="yearly">Mỗi năm</option></select></div>
-<div class="field form-full" data-general><label for="reminderDays">Nhắc trước (số ngày)</label><input id="reminderDays" name="reminder_days" type="number" min="0" max="365" step="1" placeholder="Ví dụ: 7"><small class="more-info">Để trống: không nhắc. 0: nhắc vào ngày sự kiện.</small></div>
+<div class="field form-full" data-general><label for="reminderDays">Nhắc trước (số ngày)</label><input id="reminderDays" name="reminder_days" type="number" min="0" max="365" step="1" placeholder="Ví dụ: 7"><small class="more-info">Để trống: không nhắc. 0: nhắc vào ngày bắt đầu.</small></div>
 <div class="field form-full" data-general><label for="location">Địa điểm</label><input id="location" name="location" maxlength="160" placeholder="Thêm địa điểm"></div>
 <div id="weddingFields" hidden>
 <div class="field"><label for="relation">Nhóm quan hệ</label><select id="relation" name="wedding_relation"><option value="friend">Bạn bè</option><option value="colleague">Đồng nghiệp</option><option value="family">Gia đình</option><option value="other">Khác</option></select></div>
@@ -66,6 +73,7 @@
 </dialog>
 <dialog id="scanDetailsDialog" class="invitation-dialog"><div class="modal-head"><h2>Kết quả nhận diện</h2><button type="button" id="closeScanDetails" class="icon-btn" aria-label="Đóng">×</button></div><p>Đối chiếu với ảnh gốc, sau đó sửa thông tin nếu cần.</p><pre id="scanText" class="scan-text"></pre></dialog>
 <dialog id="invitationDialog" class="invitation-dialog"><div class="modal-head"><h2>Ảnh thiệp cưới</h2><button type="button" id="closeInvitation" class="icon-btn" aria-label="Đóng ảnh">×</button></div><img id="invitationFull" alt="Ảnh thiệp cưới"></dialog>
+<dialog id="installDialog" class="install-dialog"><div class="modal-head"><div><h2>Cài Sổ Sự Kiện</h2><p>Thêm vào màn hình chính</p></div><button class="icon-btn" type="button" id="closeInstall" aria-label="Đóng">×</button></div><div class="install-intro"><img src="icons/icon-192.png" alt="" class="install-logo"><div><strong>Sổ Sự Kiện</strong><p>Mở như ứng dụng riêng, không cần cửa hàng ứng dụng.</p></div></div><div id="installInstructions"></div><button type="button" class="primary install-done" id="installDone">Đã hiểu</button></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
 </body></html>
