@@ -1,0 +1,11 @@
+import { mkdirSync, copyFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const out="dist/ocr";
+mkdirSync(join(out,"lang"),{recursive:true});
+const copy=(src,dst)=>copyFileSync(src,join(out,dst));
+for(const name of ["tesseract.esm.min.js","worker.min.js","worker.min.js.LICENSE.txt","tesseract.min.js.LICENSE.txt"])copy("node_modules/tesseract.js/dist/"+name,name);
+for(const name of ["tesseract-core-lstm.wasm.js","tesseract-core-simd-lstm.wasm.js"])copy("node_modules/tesseract.js-core/"+name,name);
+copy("node_modules/tesseract.js-core/LICENSE","LICENSE");
+copy("node_modules/tesseract.js/LICENSE.md","TESSERACT-JS-LICENSE.md");
+for(const lang of ["vie","eng"])copy("node_modules/@tesseract.js-data/"+lang+"/4.0.0_best_int/"+lang+".traineddata.gz","lang/"+lang+".traineddata.gz");
+writeFileSync(join(out,"NOTICE.txt"),"Tesseract.js 6.0.1, Tesseract.js-core (see package-lock.json), and Tesseract language data vie/eng 4.0.0_best_int. Apache-2.0; see LICENSE and TESSERACT-JS-LICENSE.md. Sources: https://github.com/naptha/tesseract.js ; https://github.com/naptha/tesseract.js-core ; https://github.com/tesseract-ocr/tessdata_best .\n");

@@ -1,13 +1,13 @@
-SỔ SỰ KIỆN v3.1 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
+SỔ SỰ KIỆN v3.2 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
 
 NÂNG CẤP (KHÔNG XÓA DATABASE)
 1. Supabase project hiện tại > SQL Editor > New query: chạy toàn bộ migration-v3.1.sql.
    Tệp tương thích v1.1/v2.0/v3.0. Nếu project mới, chạy schema.sql.
-2. Giải nén SoSuKien-v3.1-source.zip, chép đè vào repo GitHub hiện có,
+2. Giải nén SoSuKien-v3.2-source.zip, chép đè vào repo GitHub hiện có,
    giữ .git và chép cả .github/workflows, dist, supabase, scripts, tests.
    Xóa ZIP mã nguồn phiên bản cũ khỏi dist.
 3. git add .
-   git commit -m "Upgrade to v3.1"
+   git commit -m "Upgrade to v3.2"
    git push origin main
 4. GitHub > Settings > Pages > Source: GitHub Actions. Kiểm tra workflow thành công.
 5. Mở website và đăng nhập bằng tài khoản cũ. Không nhập lại Project URL/key.
@@ -25,3 +25,6 @@ JSON backup chỉ có thông tin sự kiện (không có hình thiệp, mật kh
 
 ## Sổ đám cưới v3.1
 Biểu mẫu gọn: tên (tự thêm “Đám cưới”), ngày giờ, quan hệ, tiền mừng, Google Maps (link hoặc địa chỉ), ảnh thiệp và ghi chú. Không bắt buộc nhập tiền mừng; để trống khác với 0. Ngày cưới đã đến/đã qua: bấm “✓ Đã đi” trên thẻ để xác nhận, hoặc bỏ xác nhận. Sự kiện cũ chưa được đánh dấu đã đi; dữ liệu cũ không bị xóa. Thống kê theo ngày cưới dương lịch, tổng số đã đi và tiền mừng đã ghi theo tháng/năm; có chi tiết 12 tháng và cảnh báo nếu thiếu tiền mừng. Trình duyệt/màn hình rất nhỏ hoặc khi bật bàn phím có thể cần cuộn.
+
+## v3.2 – Quét thiệp cưới
+Mở Sổ đám cưới > Quét thiệp cưới (camera sau trên điện thoại; trình duyệt khác mở bộ chọn ảnh), hoặc chọn Nhập tay > Chọn ảnh. Ảnh tự gắn và nhận diện chữ tiếng Việt/Anh bằng Tesseract.js 6.0.1 chạy tại trình duyệt với model và worker lưu trong dist/ocr. Không cần API key AI, không tải ảnh lên dịch vụ OCR; ảnh được chuẩn hóa JPEG để lưu trong Supabase khi bấm Lưu (trong chế độ cục bộ chỉ xem tạm ảnh). Kiểm tra tên, ngày dương lịch, giờ và địa chỉ; nếu có nhiều ngày khác nhau, ưu tiên phần tiệc hoặc để trống; nếu không đọc được năm, không đoán. Chữ cách điệu, ảnh mờ, nhiều cột, ảnh chỉ có mã QR hoặc ngày âm có thể không nhận diện chính xác; luôn đối chiếu. Tiền mừng/quan hệ vẫn nhập tay. Lần đầu cần tải khoảng 9 MB tài nguyên OCR từ chính website; thiết bị yếu có thể mất thời gian. Không thay đổi schema so với v3.1: nếu đã chạy migration-v3.1.sql thì không cần chạy SQL lần nữa.

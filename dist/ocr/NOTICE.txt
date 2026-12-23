@@ -1,0 +1,1 @@
+Tesseract.js 6.0.1, Tesseract.js-core (see package-lock.json), and Tesseract language data vie/eng 4.0.0_best_int. Apache-2.0; see LICENSE and TESSERACT-JS-LICENSE.md. Sources: https://github.com/naptha/tesseract.js ; https://github.com/naptha/tesseract.js-core ; https://github.com/tesseract-ocr/tessdata_best .

@@ -1,14 +1,14 @@
-# Sổ Sự Kiện v3.1 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
+# Sổ Sự Kiện v3.2 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
 Ứng dụng HTML/CSS/JavaScript thuần, Supabase Auth/Postgres/Storage, GitHub Pages.
 
 ## Nâng cấp v1.1/v2.0/v3.0 (giữ nguyên dữ liệu)
 1. Sao lưu JSON thông tin sự kiện và sao lưu cơ sở dữ liệu nếu có.
 2. Trong project Supabase hiện tại, mở SQL Editor > New query. Chạy toàn bộ `supabase/migration-v3.1.sql` (hoặc tải migration-v3.1.sql từ giao diện). Không xóa bảng, không tạo project mới. Ngày, lịch lặp, ảnh thiệp và tiền mừng hiện có được giữ nguyên (migration v2 được chạy lại an toàn, rồi thêm v3). Các trường mới có giá trị mặc định/null.
-3. Giải nén ZIP v3.1, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
+3. Giải nén ZIP v3.2, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
 4. Commit, push main:
    ```bash
    git add .
-   git commit -m "feat: v3.1 reminders encrypted vault maintenance"
+   git commit -m "feat: v3.2 invitation OCR"
    git push origin main
    ```
 5. Settings > Pages > Source chọn GitHub Actions, kiểm tra Actions > Deploy GitHub Pages thành công. Nếu checkout của một run cũ không tìm thấy ref, chạy workflow mới trên main mới nhất, không rerun commit đã mất. Mở website, đăng nhập tài khoản Supabase cũ. Nếu hiện thông báo cần migration, chạy SQL rồi đồng bộ lại.
@@ -46,3 +46,6 @@ Thử tạo sự kiện lặp âm/dương, thêm một đám cưới có ảnh v
 
 ## Sổ đám cưới v3.1
 Biểu mẫu gọn: tên (tự thêm “Đám cưới”), ngày giờ, quan hệ, tiền mừng, Google Maps (link hoặc địa chỉ), ảnh thiệp và ghi chú. Không bắt buộc nhập tiền mừng; để trống khác với 0. Ngày cưới đã đến/đã qua: bấm “✓ Đã đi” trên thẻ để xác nhận, hoặc bỏ xác nhận. Sự kiện cũ chưa được đánh dấu đã đi; dữ liệu cũ không bị xóa. Thống kê theo ngày cưới dương lịch, tổng số đã đi và tiền mừng đã ghi theo tháng/năm; có chi tiết 12 tháng và cảnh báo nếu thiếu tiền mừng. Trình duyệt/màn hình rất nhỏ hoặc khi bật bàn phím có thể cần cuộn.
+
+## v3.2 – Quét thiệp cưới
+Mở Sổ đám cưới > Quét thiệp cưới (camera sau trên điện thoại; trình duyệt khác mở bộ chọn ảnh), hoặc chọn Nhập tay > Chọn ảnh. Ảnh tự gắn và nhận diện chữ tiếng Việt/Anh bằng Tesseract.js 6.0.1 chạy tại trình duyệt với model và worker lưu trong dist/ocr. Không cần API key AI, không tải ảnh lên dịch vụ OCR; ảnh được chuẩn hóa JPEG để lưu trong Supabase khi bấm Lưu (trong chế độ cục bộ chỉ xem tạm ảnh). Kiểm tra tên, ngày dương lịch, giờ và địa chỉ; nếu có nhiều ngày khác nhau, ưu tiên phần tiệc hoặc để trống; nếu không đọc được năm, không đoán. Chữ cách điệu, ảnh mờ, nhiều cột, ảnh chỉ có mã QR hoặc ngày âm có thể không nhận diện chính xác; luôn đối chiếu. Tiền mừng/quan hệ vẫn nhập tay. Lần đầu cần tải khoảng 9 MB tài nguyên OCR từ chính website; thiết bị yếu có thể mất thời gian. Không thay đổi schema so với v3.1: nếu đã chạy migration-v3.1.sql thì không cần chạy SQL lần nữa.
