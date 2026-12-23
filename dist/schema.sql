@@ -154,3 +154,18 @@ alter table public.personal_events add column if not exists wedding_attended boo
 alter table public.personal_events drop constraint if exists events_wedding_attended_v31_check;
 alter table public.personal_events add constraint events_wedding_attended_v31_check check (category='wedding' or not wedding_attended);
 commit;
+-- Sổ Sự Kiện v3.5: allow historical repair logs without inventing a cycle.
+-- No data, grants, row-level policies or existing intervals are changed.
+begin;
+do $$
+declare c record;
+begin
+  for c in select conname from pg_constraint
+    where conrelid='public.personal_maintenance'::regclass and contype='c'
+      and regexp_replace(lower(pg_get_expr(conbin, conrelid)), '[()[:space:]]', '', 'g')
+       = 'interval_monthsisnotnullorinterval_daysisnotnullorinterval_kmisnotnull'
+  loop
+    execute format('alter table public.personal_maintenance drop constraint %I', c.conname);
+  end loop;
+end $$;
+commit;

@@ -1,14 +1,14 @@
-# Sổ Sự Kiện v3.3 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
+# Sổ Sự Kiện v3.5 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
 Ứng dụng HTML/CSS/JavaScript thuần, Supabase Auth/Postgres/Storage, GitHub Pages.
 
 ## Nâng cấp v1.1/v2.0/v3.0 (giữ nguyên dữ liệu)
 1. Sao lưu JSON thông tin sự kiện và sao lưu cơ sở dữ liệu nếu có.
 2. Trong project Supabase hiện tại, mở SQL Editor > New query. Chạy toàn bộ `supabase/migration-v3.1.sql` (hoặc tải migration-v3.1.sql từ giao diện). Không xóa bảng, không tạo project mới. Ngày, lịch lặp, ảnh thiệp và tiền mừng hiện có được giữ nguyên (migration v2 được chạy lại an toàn, rồi thêm v3). Các trường mới có giá trị mặc định/null.
-3. Giải nén ZIP v3.3, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
+3. Giải nén ZIP v3.5, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
 4. Commit, push main:
    ```bash
    git add .
-   git commit -m "feat: v3.3 AI Vision"
+   git commit -m "feat: v3.5 maintenance Excel"
    git push origin main
    ```
 5. Settings > Pages > Source chọn GitHub Actions, kiểm tra Actions > Deploy GitHub Pages thành công. Nếu checkout của một run cũ không tìm thấy ref, chạy workflow mới trên main mới nhất, không rerun commit đã mất. Mở website, đăng nhập tài khoản Supabase cũ. Nếu hiện thông báo cần migration, chạy SQL rồi đồng bộ lại.
@@ -53,3 +53,18 @@ Mở Sổ đám cưới > Quét thiệp cưới (camera sau trên điện thoạ
 ## v3.3 — AI Wedding Scanner
 Chọn AI Vision (Groq) hoặc OCR cục bộ tại biểu mẫu đám cưới. Mặc định AI khi đăng nhập; người dùng phải chấp thuận gửi ảnh trước lần đầu, có thể xóa chấp thuận hoặc chọn OCR cục bộ. Khi Edge Function chưa sẵn sàng, quota hết hoặc mạng lỗi, tự chuyển OCR. Chỉ lưu ảnh vào Supabase Storage khi bấm Lưu. Không có thay đổi schema; nếu đã chạy migration-v3.1.sql không cần chạy thêm.
 Cần tạo Groq API key (Free), bật chính sách dữ liệu phù hợp, triển khai supabase/functions/scan-wedding/index.ts và cấu hình hai Edge Function Secrets GROQ_API_KEY + OCR_ALLOWED_USER_IDS. User ID lấy tại Cài đặt > AI Vision. Xem hướng dẫn chi tiết tại dist/HUONG-DAN-AI-v3.3.txt. Không nhúng secret trong Git. AI trả dữ liệu gợi ý; kiểm thử thật bằng ảnh thiệp sau khi cấu hình. Unit tests sử dụng phản hồi giả lập, không gửi ảnh thật ra ngoài.
+
+## v3.4 — Chu kỳ phụ tùng và giá lần gần nhất
+- Trong Bảo dưỡng xe chọn Ghi thay phụ tùng. Tên đã có trên cùng xe (không phân biệt hoa/thường, khoảng trắng thừa, chuẩn Unicode NFC) tự dùng chu kỳ cũ, điền giá lần thay gần nhất nếu đã ghi; hệ thống cập nhật bản ghi mới nhất, không tạo lịch trùng. Phụ tùng mới mới cần nhập chu kỳ. Giá là VNĐ, để trống nếu chưa biết, 0 nếu miễn phí.
+- Ngày/km thay mới + chu kỳ cũ xác định hạn kế tiếp. Nếu km lúc thay cao hơn công-tơ-mét, cập nhật km xe rồi lưu lần thay; nếu bước lưu thất bại, kiểm tra thông báo và lưu lại. Giữ lịch sử ngày/km/giá. Chi tiết / sửa cho phép chỉnh chu kỳ có chủ đích.
+- Chu kỳ và giá tách riêng từng xe để tránh áp dụng nhầm. Nếu dữ liệu trước đây có nhiều lịch trùng tên, dùng lịch gần nhất để tính hạn, giữ các bản ghi cũ và mở từ Chi tiết / sửa. Không xóa hoặc hợp nhất dữ liệu cũ.
+- Giá lưu trong lịch sử JSONB hiện có (bản ghi hiện tại được đánh dấu current); ứng dụng đọc được bản ghi v3.3, không cần migration mới, giữ giới hạn 500 mục và không tự xóa lịch sử. Nâng cấp tất cả thiết bị lên v3.4 để ghi giá đồng nhất. Groq không cần thiết lập lại; v3.3 vẫn là phiên bản của Edge Function.
+
+## v3.5 — Excel lịch sử phụ tùng
+1. Nếu dùng Supabase: chạy một lần dist/migration-v3.5.sql trong SQL Editor để cho phép lưu phụ tùng chưa có chu kỳ (không xóa dữ liệu, không đổi RLS). Nếu mọi phụ tùng đã có chu kỳ, vẫn có thể nhập/xuất mà không chạy thêm SQL. Dự án mới chạy dist/schema.sql.
+2. Bảo dưỡng xe > Nhập Excel > chọn file .xlsx (tối đa 12 MB, 5.000 dòng), chọn sheet, chọn đơn vị giá đồng hoặc nghìn đồng. Ví dụ 280 trong file có thể là 280 ₫ hoặc 280.000 ₫; không tự đoán.
+3. Cột tương thích: Title (tên phụ tùng), Type (tên xe), Price (giá), Date_Repaired (ngày), Detail (ghi chú, tùy chọn), Km_Repaired. Có thể nhập thêm Interval_Days, Interval_Months, Interval_Km. Tải file mẫu từ hộp nhập. Ngày số Excel, DD/MM/YYYY, YYYY-MM-DD, tháng tiếng Anh; ngày tương lai và dữ liệu lỗi được báo. Ô công thức không được chạy; dán Values trước khi nhập. Không hỗ trợ .xls hoặc file mã hóa.
+4. Bấm Đọc & xem trước, gán mỗi Type cho xe có sẵn hoặc chọn tạo xe máy/ô tô, kiểm tra giá và cảnh báo, bấm Nhập dữ liệu. Không nhập dòng lỗi. Dòng trùng ngày/km/giá/ghi chú được bỏ qua; bổ sung giá/ghi chú còn trống nếu không xung đột. Nếu cùng ngày/km mà giá hoặc ghi chú khác, giữ dữ liệu hiện có và báo dòng xung đột. Nhập lịch sử cũ hơn không làm lùi lần thay gần nhất; chu kỳ đang dùng không đổi.
+5. Phụ tùng mới không có chu kỳ chỉ lưu lịch sử và hiển thị Chưa đặt chu kỳ, không đưa ra nhắc hạn sai. Sau này mở Chi tiết / sửa để đặt chu kỳ. Ghi chú từng lần thay mới được giữ lại. Bản v3.4 chưa lưu ghi chú của các lần cũ nên không thể phục hồi ghi chú đã mất.
+6. Xuất Excel xuất từng lần sửa (cũ và mới nhất), giá bằng VNĐ, ngày ISO YYYY-MM-DD, ghi chú và chu kỳ. Xuất theo xe đang lọc hoặc tất cả xe, không phụ thuộc lọc trạng thái. File .xlsx được tạo trên thiết bị, không cần API hay dịch vụ xử lý Excel.
+7. Nhập nhiều nhóm vào Supabase dùng nhiều thao tác ghi; nếu lỗi giữa chừng, ứng dụng thông báo số nhóm đã lưu, đồng bộ và cho nhập lại, bỏ qua dữ liệu đã trùng. Nên xuất backup Excel trước khi nhập hàng loạt.
