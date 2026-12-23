@@ -1,31 +1,29 @@
-SỔ SỰ KIỆN v1.1 — TRIỂN KHAI ĐA THIẾT BỊ
-=========================================
-Nếu dùng v1.0: giải nén bản v1.1 vào repo đang có, chép đè file tương ứng;
-giữ thư mục .git và database cũ, không cần tạo lại bảng nếu schema đã chạy.
+SỔ SỰ KIỆN v2.0 — LỊCH ÂM DƯƠNG & SỔ ĐÁM CƯỚI
 
-1. Tạo dự án tại https://supabase.com/dashboard nếu chưa có.
-2. Chạy schema.sql trong SQL Editor. Nếu đã chạy v1.0, giữ nguyên bảng.
-3. Authentication > URL Configuration: đặt Site URL là địa chỉ website mới.
-4. Bật Email/password trong Authentication > Providers.
-5. Lấy Project URL + Publishable key (KHÔNG dùng secret hay service_role).
-6. Nếu dist/supabase-config.js đã được điền cấu hình đúng thì bỏ qua bước này.
-   Nếu chưa: GitHub repo > Settings > Secrets and variables > Actions > Variables:
-   tạo hai Repository Variables SUPABASE_URL và SUPABASE_PUBLISHABLE_KEY.
-   Hoặc sửa dist/supabase-config.js, đặt DEFAULT_SUPABASE thành
-   {url: "https://YOUR-REF.supabase.co", key: "sb_publishable_..."}.
-7. Bật GitHub Pages: Settings > Pages > Source > GitHub Actions.
-8. Commit/push lên main. Workflow mới tự tạo cấu hình mặc định từ biến
-   và kiểm thử trước khi deploy. Nếu thiếu cấu hình, workflow báo lỗi rõ ràng.
-   Khi thay đổi biến, chạy Actions > Deploy GitHub Pages > Run workflow.
-9. Mở URL web trên máy mới: chỉ cần đăng nhập cùng tài khoản Supabase.
-   Nếu đăng ký mới, xác minh email trước khi đăng nhập (tùy dự án).
-10. Kiểm tra hai tài khoản khác nhau không truy cập được dữ liệu của nhau.
+NÂNG CẤP (KHÔNG XÓA DATABASE)
+1. Trong project Supabase hiện tại, SQL Editor > New query. Chạy toàn bộ migration-v2.sql.
+   Sự kiện cũ giữ ngày dương; thêm trường mới và bucket ảnh riêng.
+   Project mới thì chạy schema.sql thay vì chỉ migration.
+2. Giải nén SoSuKien-v2.0-source.zip, chép đè toàn bộ vào repo GitHub hiện có,
+   giữ .git, chép cả .github/workflows, dist, supabase, scripts, tests.
+   Xóa ZIP mã nguồn v1.1 cũ khỏi dist nếu còn.
+3. git add .
+   git commit -m "feat: v2.0 lunar calendar and wedding journal"
+   git push origin main
+4. GitHub > Settings > Pages > Source: GitHub Actions.
+   Kiểm tra workflow Deploy GitHub Pages. Nếu một run cũ lỗi remote ref,
+   Run workflow mới trên nhánh main, không chạy lại run của commit đã mất.
+5. Mở website trên thiết bị khác và đăng nhập Supabase bằng tài khoản cũ.
+   Không nhập lại Project URL/key.
 
-CHỈ sử dụng Publishable/anon key. Không để Secret/service_role key,
-token phiên hoặc mật khẩu trong mã nguồn. RLS quyết định quyền dữ liệu.
-Các thiết lập local v1.0 không ghi đè kết nối mặc định v1.1.
-Sự kiện cục bộ không tự động đẩy lên đám mây, có thể nhập có xác nhận.
+ẢNH THIỆP & DỮ LIỆU
+- Ảnh JPEG/PNG/WebP tối đa 6 MB, lưu ở bucket private personal-event-invitations.
+- Sổ cưới lọc theo quan hệ, tìm tên/địa chỉ, mở Maps, thống kê tiền mừng.
+- Xuất JSON chỉ sao lưu thông tin sự kiện, tải ảnh riêng trong chi tiết.
+- Không commit dữ liệu cá nhân hoặc secret key lên Git.
 
-GitHub Pages chỉ cần deploy thư mục dist. Chạy local:
-python3 -m http.server 8000 --directory dist; mở http://localhost:8000
-Kiểm thử: npm test
+LỊCH LẶP
+Ngày/tháng/năm, âm/dương. Tháng ngắn dùng ngày cuối tháng, lịch âm
+tháng thiếu ngày 30 dùng 29; tháng nhuận ưu tiên cùng tháng nhuận
+nếu lặp năm, nếu không có thì dùng tháng thường. Không sinh nhiều row.
+Âm lịch Việt Nam UTC+7; phạm vi 1900–2100, kiểm tra ngày sát mốc sóc.

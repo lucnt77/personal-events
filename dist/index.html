@@ -9,11 +9,12 @@
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar">
-  <a class="brand" href="#home"><div class="brand-icon"><span>✦</span></div><div><strong>Sổ Sự Kiện</strong><small>Không gian của bạn</small></div></a>
+  <a class="brand" href="#home"><div class="brand-icon"><span>✦</span></div><div><strong>Sổ Sự Kiện</strong><small>Lịch âm dương · v2.0</small></div></a>
   <nav aria-label="Điều hướng">
     <div class="nav-caption">KHÔNG GIAN</div>
     <button class="nav-item active" data-view="home"><span class="ico">⌂</span>Tổng quan</button>
-    <button class="nav-item" data-view="calendar"><span class="ico">▦</span>Lịch sự kiện</button>
+    <button class="nav-item" data-view="calendar"><span class="ico">▦</span>Lịch âm dương</button>
+    <button class="nav-item" data-view="weddings"><span class="ico">♡</span>Sổ đám cưới</button>
     <button class="nav-item" data-view="all"><span class="ico">☷</span>Tất cả sự kiện</button>
     <button class="nav-item" data-view="upcoming"><span class="ico">◴</span>Sắp tới</button>
     <button class="nav-item" data-view="past"><span class="ico">◷</span>Đã qua</button>
@@ -38,9 +39,16 @@
 <form id="eventForm">
 <div class="modal-head"><div><h2 id="dialogTitle">Tạo sự kiện mới</h2><p>Ghi lại những ngày quan trọng của bạn.</p></div><button type="button" class="icon-btn" data-close aria-label="Đóng">×</button></div>
 <div class="field"><label for="title">Tên sự kiện *</label><input id="title" name="title" maxlength="120" required placeholder="Ví dụ: Sinh nhật mẹ"></div>
-<div class="fields"><div class="field"><label for="date">Ngày *</label><input id="date" name="date" type="date" required></div><div class="field"><label for="time">Giờ (tùy chọn)</label><input id="time" name="time" type="time"></div></div>
-<div class="fields"><div class="field"><label for="category">Danh mục</label><select id="category" name="category"></select></div><div class="field"><label for="repeat">Lặp lại</label><select id="repeat" name="recurrence"><option value="none">Không lặp</option><option value="yearly">Mỗi năm</option></select></div></div>
+<div class="fields"><div class="field"><label for="calendarType">Loại lịch</label><select id="calendarType" name="calendar_type"><option value="solar">Dương lịch</option><option value="lunar">Âm lịch (Việt Nam)</option></select></div><div class="field"><label for="time">Giờ (tùy chọn)</label><input id="time" name="time" type="time"></div></div>
+<div id="solarFields" class="field"><label for="date">Ngày dương lịch *</label><input id="date" name="date" type="date" required></div>
+<div id="lunarFields" hidden><div class="lunar-fields"><div class="field"><label for="lunarYear">Năm âm</label><input id="lunarYear" type="number" min="1899" max="2100"></div><div class="field"><label for="lunarMonth">Tháng âm</label><select id="lunarMonth"></select></div><div class="field"><label for="lunarDay">Ngày âm</label><input id="lunarDay" type="number" min="1" max="30"></div></div><p id="lunarPreview" class="date-preview" aria-live="polite"></p></div>
+<div class="fields"><div class="field"><label for="category">Danh mục</label><select id="category" name="category"></select></div><div class="field"><label for="repeat">Lặp lại</label><select id="repeat" name="recurrence"><option value="none">Không lặp</option><option value="daily">Mỗi ngày</option><option value="monthly">Mỗi tháng</option><option value="yearly">Mỗi năm</option></select></div></div>
 <div class="field"><label for="location">Địa điểm</label><input id="location" name="location" maxlength="160" placeholder="Thêm địa điểm"></div>
+<section id="weddingFields" class="wedding-fields" hidden><h3>Thông tin đám cưới</h3>
+<div class="fields"><div class="field"><label for="relation">Nhóm quan hệ</label><select id="relation" name="wedding_relation"><option value="friend">Bạn bè</option><option value="colleague">Đồng nghiệp</option><option value="family">Gia đình</option><option value="other">Khác</option></select></div><div class="field"><label for="gift">Tiền mừng (VNĐ)</label><input id="gift" name="gift_amount" type="number" min="0" max="999999999999" step="1" placeholder="500000"></div></div>
+<div class="field"><label for="mapUrl">Liên kết Google Maps</label><input id="mapUrl" name="map_url" type="url" maxlength="2048" placeholder="https://maps.app.goo.gl/…"><small>Hoặc điền địa chỉ ở trên để tự tạo liên kết tìm kiếm.</small></div>
+<div class="field"><label for="invitation">Ảnh thiệp cưới</label><input id="invitation" type="file" accept="image/jpeg,image/png,image/webp"><small id="photoNote">JPEG, PNG, WebP · tối đa 6 MB · lưu riêng trên Supabase</small><img id="photoPreview" class="photo-preview" alt="Ảnh thiệp cưới" hidden><div id="photoActions" class="settings-buttons" hidden><a class="secondary" id="downloadPhoto" download="thiep-cuoi" hidden>Tải ảnh</a><button class="secondary" type="button" id="removePhoto">Bỏ ảnh</button></div></div>
+</section>
 <div class="field"><label for="notes">Ghi chú</label><textarea id="notes" name="notes" rows="3" maxlength="2000" placeholder="Chi tiết, những điều cần chuẩn bị..."></textarea></div>
 <div class="modal-footer"><button type="button" id="deleteBtn" class="danger subtle" hidden>Xóa sự kiện</button><div class="spacer"></div><button type="button" class="secondary" data-close>Hủy</button><button class="primary" type="submit" id="saveBtn">Lưu sự kiện</button></div>
 </form>
