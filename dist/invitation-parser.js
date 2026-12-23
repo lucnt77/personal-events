@@ -5,8 +5,8 @@ const fold=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").replace(/đ/g
 const clean=s=>String(s||"").normalize("NFC").replace(/[\t\u00a0 ]+/g," ").trim();
 const strip=s=>clean(s).replace(/^[\s:.,;–—|\-]+|[\s:.,;–—|\-]+$/g,"");
 const p2=n=>String(n).padStart(2,"0");
-const rejectName=/\b(?:tiec cuoi|thanh hon|vu quy|tan hon|tran trong|kinh moi|han hanh|chung toi|gia dinh|nha hang|trung tam|dia chi|wedding|reception|invitation|bride|groom|co dau|chu re|tan lang|tan nuong|cha me|than moi|moi ban|thu bay|chu nhat|thu hai|thu ba|thu tu|thu nam|thu sau)\b/;
-const reception=/\b(?:tiec cuoi|du tiec|dai tiec|tiec mung|tiec ruou|tiec chung vui|tiec thanh hon|reception|wedding party|wedding banquet|don khach|khai tiec)\b/;
+const rejectName=/\b(?:ut nam|ut nu|truong nam|truong nu|thu nu|tiec cuoi|thanh hon|vu quy|tan hon|tran trong|kinh moi|han hanh|chung toi|gia dinh|nha hang|trung tam|dia chi|wedding|reception|invitation|bride|groom|co dau|chu re|tan lang|tan nuong|cha me|than moi|moi ban|thu bay|chu nhat|thu hai|thu ba|thu tu|thu nam|thu sau)\b/;
+const reception=/\b(?:tiec cuoi|du (?:buoi )?tiec|tiec than mat|dai tiec|tiec mung|tiec ruou|tiec chung vui|tiec thanh hon|reception|wedding party|wedding banquet|don khach|khai tiec)\b/;
 const ceremony=/\b(?:le gia tien|le vu quy|le thanh hon|le tan hon|le cuoi|hon le|ruoc dau|ceremony)\b/;
 function name(s){s=strip(s).replace(/^[♥♡]+|[♥♡]+$/g,"").trim();if(s.length<2||s.length>58||/^(?:ong|ba|kinh|moi|tai|ngay|luc|le cuoi)\b/.test(fold(s))||rejectName.test(fold(s))||!/^\p{L}[\p{L}\p{M} .’'-]*$/u.test(s))return "";let parts=s.split(/ +/);return parts.length<=7?s:""}
 function couple(lines){
@@ -67,7 +67,7 @@ function timesOn(s){
 function venue(lines){
  const candidates=[],f=lines.map(fold),stop=/\b(?:tran trong|kinh moi|rat han hanh|han hanh duoc|su hien dien|dien thoai|lien he|hotline|tel|ngay\s*\d|luc\s*\d|am lich|tiec cuoi|le thanh hon|le vu quy|dont forget|rsvp)\b/;
  const loc=/\b(?:nha hang|trung tam tiec cuoi|khach san|sanh|hoi truong|tu gia|restaurant|hotel|wedding center|ballroom)\b/;
- const street=/\b(?:duong|pho|hem|ngo|phuong|quan|huyen|thi xa|tinh|thanh pho|tp\.?|village|street|district|road)\b/;
+ const street=/\b(?:duong|pho|hem|ngo|thon|xom|xa|phuong|quan|huyen|thi xa|tinh|thanh pho|tp\.?|village|street|district|road)\b/;
  for(let i=0;i<lines.length;i++){
   let v=lines[i],rx=/^(?:dia chi|dia diem|tai|venue|address|location)\s*[:–—-]?\s+/i,m=rx.exec(f[i]);if(m)v=strip(v.slice(m[0].length));
   else if(/^(?:dia chi|dia diem|tai|venue|address|location)\s*[:–—-]?\s*$/.test(f[i])){v="";m=true;}

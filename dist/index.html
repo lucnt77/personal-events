@@ -10,7 +10,7 @@
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar">
-  <a class="brand" href="#home"><div class="brand-icon"><span>✦</span></div><div><strong>Sổ Sự Kiện</strong><small>Không gian cá nhân · v3.2</small></div></a>
+  <a class="brand" href="#home"><div class="brand-icon"><span>✦</span></div><div><strong>Sổ Sự Kiện</strong><small>Không gian cá nhân · v3.3</small></div></a>
   <nav aria-label="Điều hướng">
     <div class="nav-caption">KHÔNG GIAN</div>
     <button class="nav-item active" data-view="home"><span class="ico">⌂</span>Tổng quan</button>
@@ -40,9 +40,9 @@
 <div class="modal-head"><div><h2 id="dialogTitle">Tạo sự kiện mới</h2><p id="dialogSubtitle">Ghi lại những ngày quan trọng của bạn.</p></div><button type="button" class="icon-btn" data-close aria-label="Đóng">×</button></div>
 <div class="event-form-grid">
 <div class="field form-full invitation-scan" id="weddingScan" hidden>
-<label for="captureInvitation">Ảnh thiệp cưới</label>
+<div class="scan-mode-row"><label for="captureInvitation">Ảnh thiệp cưới</label><select id="scanMode" aria-label="Cách nhận diện"><option value="ai">AI Vision (Groq)</option><option value="local">OCR cục bộ</option></select></div>
 <div class="photo-compact"><input id="cameraInvitation" type="file" accept="image/*" capture="environment" hidden><input id="invitation" type="file" accept="image/*" hidden><button id="captureInvitation" type="button" class="primary">📷 Chụp ảnh</button><button id="chooseInvitation" type="button" class="secondary">Chọn ảnh</button><div id="photoActions" class="photo-actions" hidden><button id="photoOpen" type="button" class="photo-thumb" aria-label="Xem ảnh thiệp" hidden><img id="photoPreview" alt="Ảnh thiệp" hidden></button><a class="secondary" id="downloadPhoto" download="thiep-cuoi" hidden>Tải</a><button class="secondary" type="button" id="removePhoto">Bỏ</button></div></div>
-<div class="scan-feedback"><span id="scanStatus" role="status" aria-live="polite">Chụp thiệp để tự điền thông tin.</span><button id="stopScan" type="button" class="link-btn" hidden>Dừng</button><button id="scanDetailsBtn" type="button" class="link-btn" hidden>Xem chữ</button></div><span id="photoNote" class="sr-only" aria-live="polite"></span>
+<div class="scan-feedback"><span id="scanStatus" role="status" aria-live="polite">Chụp thiệp để tự điền thông tin.</span><button id="stopScan" type="button" class="link-btn" hidden>Dừng</button><button id="scanDetailsBtn" type="button" class="link-btn" hidden>Chi tiết</button></div><span id="photoNote" class="sr-only" aria-live="polite"></span>
 </div>
 <div class="field form-full"><label for="title">Tên sự kiện *</label><div class="title-input"><span id="weddingPrefix" hidden>Đám cưới</span><input id="title" name="title" maxlength="120" required placeholder="Ví dụ: Sinh nhật mẹ"></div></div>
 <div class="field form-full" data-general><label for="calendarType">Loại lịch</label><select id="calendarType" name="calendar_type"><option value="solar">Dương lịch</option><option value="lunar">Âm lịch (Việt Nam)</option></select></div>
@@ -64,7 +64,7 @@
 <div class="modal-footer"><button type="button" id="deleteBtn" class="danger subtle" hidden>Xóa sự kiện</button><div class="spacer"></div><button type="button" class="secondary" data-close>Hủy</button><button class="primary" type="submit" id="saveBtn">Lưu sự kiện</button></div>
 </form>
 </dialog>
-<dialog id="scanDetailsDialog" class="invitation-dialog"><div class="modal-head"><h2>Chữ đọc được từ thiệp</h2><button type="button" id="closeScanDetails" class="icon-btn" aria-label="Đóng">×</button></div><p>Đối chiếu với ảnh gốc, sau đó sửa thông tin nếu cần.</p><pre id="scanText" class="scan-text"></pre></dialog>
+<dialog id="scanDetailsDialog" class="invitation-dialog"><div class="modal-head"><h2>Kết quả nhận diện</h2><button type="button" id="closeScanDetails" class="icon-btn" aria-label="Đóng">×</button></div><p>Đối chiếu với ảnh gốc, sau đó sửa thông tin nếu cần.</p><pre id="scanText" class="scan-text"></pre></dialog>
 <dialog id="invitationDialog" class="invitation-dialog"><div class="modal-head"><h2>Ảnh thiệp cưới</h2><button type="button" id="closeInvitation" class="icon-btn" aria-label="Đóng ảnh">×</button></div><img id="invitationFull" alt="Ảnh thiệp cưới"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>

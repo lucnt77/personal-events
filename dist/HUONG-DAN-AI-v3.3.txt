@@ -1,0 +1,55 @@
+SỔ SỰ KIỆN v3.3 — THIẾT LẬP AI VISION (GROQ)
+==============================================
+Thực hiện một lần trên máy tính. Không cần thay đổi database nếu đã nâng cấp v3.1/v3.2.
+Website có thể dùng OCR cục bộ ngay cả khi chưa thiết lập AI.
+
+1. LẤY API KEY
+- Mở https://console.groq.com/keys, đăng nhập, tạo API key của tài khoản Free.
+- Kiểm tra qwen/qwen3.8-27b có khả dụng và hạn mức trong Console.
+- Trong Groq Data Controls, bật Zero Data Retention nếu bạn muốn không lưu nội dung vì lý do vận hành. Đọc điều khoản/quyền riêng tư trước khi gửi ảnh có thông tin cá nhân. AI vẫn nhận ảnh qua mạng để phân tích; không gửi ảnh bí mật. Không kích hoạt gói trả phí nếu muốn giới hạn ở miễn phí.
+- Không đưa API key vào HTML, JS, GitHub, ảnh chụp màn hình hoặc chat.
+
+2. CẤP QUYỀN CHO TÀI KHOẢN CỦA BẠN
+- Mở Sổ Sự Kiện, đăng nhập bằng tài khoản thường dùng.
+- Cài đặt > AI Vision cho thiệp cưới > Sao chép User ID.
+- Hoặc vào Supabase Dashboard > Authentication > Users; sao chép ID (UUID) của đúng tài khoản.
+- Edge Function chỉ cho phép User ID được liệt kê. Người đăng ký tài khoản khác không dùng được quota Groq. Nếu có nhiều tài khoản của bạn, phân cách các User ID bằng dấu phẩy.
+
+3. LƯU SECRET TRONG SUPABASE
+- Mở https://supabase.com/dashboard/project/xxpbnkuolbflvpnauirs/functions/secrets
+- Chọn đúng project Supabase đang dùng ứng dụng. Trong Edge Functions > Secrets tạo hai giá trị:
+    GROQ_API_KEY           = API key vừa tạo ở Groq
+    OCR_ALLOWED_USER_IDS   = User ID đã sao chép (UUID, không phải email)
+- Bấm Save. SUPABASE_URL và SUPABASE_PUBLISHABLE_KEYS hoặc SUPABASE_ANON_KEY đã có trong môi trường Edge Function; không tự đặt service_role.
+- Chỉ quản trị viên project có thể thiết lập những giá trị này.
+
+4. TRIỂN KHAI EDGE FUNCTION
+- Supabase Dashboard > Edge Functions > Deploy a new function > Via Editor.
+- Đặt tên chính xác: scan-wedding
+- Trong index.ts, xóa code Hello World. Mở file scan-wedding-v3.3.ts.txt trong bản tải hoặc supabase/functions/scan-wedding/index.ts trong ZIP, sao chép TOÀN BỘ code vào index.ts.
+- Deploy function, chờ thành công.
+- Giữ Verify JWT bật nếu project hỗ trợ. Hàm tự xác thực lại access token qua Supabase Auth /auth/v1/user và kiểm tra danh sách UID; tuyệt đối không xóa kiểm tra này. Nếu lỗi INVALID_JWT, kiểm tra signing key và đăng nhập lại theo Supabase docs: https://supabase.com/docs/guides/functions/auth
+- Không chạy đoạn TypeScript trong SQL Editor. Đây là Edge Function, không phải SQL.
+
+5. KIỂM TRA
+- Tải lại website, đăng nhập. Sổ đám cưới > Quét thiệp cưới.
+- Chọn AI Vision (Groq), chụp ảnh hoặc chọn ảnh có sẵn.
+- Lần đầu, ứng dụng hỏi chấp thuận gửi ảnh qua Supabase đến Groq; Hủy sẽ dùng OCR cục bộ. Có thể đổi chế độ ở mỗi biểu mẫu, hoặc xóa chấp thuận trong Cài đặt.
+- Trạng thái "AI Vision điền X/4 mục" cho biết AI đã trả kết quả. Xem Chi tiết để đối chiếu phần chữ hỗ trợ.
+- Ngày: ưu tiên ngày DƯƠNG LỊCH của TIỆC, không suy đoán nếu mơ hồ. Giờ: ưu tiên giờ dự tiệc, không nhầm giờ cử hành hôn lễ. Chỉnh lại tên/giờ/ngày/địa chỉ trước khi lưu.
+- Tên người mời, cha mẹ, vai vế "Út nam/Trưởng nữ" không phải tên cô dâu/chú rể.
+- Ảnh được giữ trong biểu mẫu. Chỉ khi Lưu mới đính kèm ảnh vào bucket Storage của tài khoản.
+- Nếu trạng thái "Chưa triển khai Edge Function": kiểm tra đúng tên scan-wedding tại project hiện tại.
+- Nếu "AI chưa được cấu hình": kiểm tra hai secret, đúng tên và UUID.
+- Nếu "Tài khoản chưa được cấp quyền AI": thêm UID đúng ở OCR_ALLOWED_USER_IDS.
+- Nếu "Groq đã hết hạn mức" hoặc lỗi mạng: đợi quota reset hoặc đổi OCR cục bộ.
+- AI không bảo đảm chính xác; OCR dự phòng có thể không đọc chữ nghệ thuật. AI được kiểm tra với dữ liệu giả lập; cần thử trực tiếp trên tài khoản Groq của bạn sau khi thiết lập.
+- Khi dừng scan, không tiếp tục áp kết quả vào biểu mẫu; yêu cầu đã gửi đến máy chủ có thể vẫn hoàn tất và dùng quota.
+- Không có migration SQL mới ở v3.3.
+
+TÀI LIỆU:
+https://console.groq.com/docs/vision
+https://console.groq.com/docs/rate-limits
+https://console.groq.com/docs/your-data
+https://supabase.com/docs/guides/functions/quickstart-dashboard
+https://supabase.com/docs/guides/functions/secrets
