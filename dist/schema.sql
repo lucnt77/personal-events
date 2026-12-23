@@ -148,3 +148,9 @@ begin
  end loop;
 end $$;
 commit;
+-- v3.1: opt-in confirmation of wedding attendance, not inferred from past dates.
+begin;
+alter table public.personal_events add column if not exists wedding_attended boolean not null default false;
+alter table public.personal_events drop constraint if exists events_wedding_attended_v31_check;
+alter table public.personal_events add constraint events_wedding_attended_v31_check check (category='wedding' or not wedding_attended);
+commit;

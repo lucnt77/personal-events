@@ -1,13 +1,13 @@
-SỔ SỰ KIỆN v3.0 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
+SỔ SỰ KIỆN v3.1 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
 
 NÂNG CẤP (KHÔNG XÓA DATABASE)
-1. Supabase project hiện tại > SQL Editor > New query: chạy toàn bộ migration-v3.sql.
-   Tệp tương thích v1.1/v2.0. Nếu project mới, chạy schema.sql.
-2. Giải nén SoSuKien-v3.0-source.zip, chép đè vào repo GitHub hiện có,
+1. Supabase project hiện tại > SQL Editor > New query: chạy toàn bộ migration-v3.1.sql.
+   Tệp tương thích v1.1/v2.0/v3.0. Nếu project mới, chạy schema.sql.
+2. Giải nén SoSuKien-v3.1-source.zip, chép đè vào repo GitHub hiện có,
    giữ .git và chép cả .github/workflows, dist, supabase, scripts, tests.
    Xóa ZIP mã nguồn phiên bản cũ khỏi dist.
 3. git add .
-   git commit -m "Upgrade to v3.0"
+   git commit -m "Upgrade to v3.1"
    git push origin main
 4. GitHub > Settings > Pages > Source: GitHub Actions. Kiểm tra workflow thành công.
 5. Mở website và đăng nhập bằng tài khoản cũ. Không nhập lại Project URL/key.
@@ -22,3 +22,6 @@ trước khi kiểm thử bảo mật. Không lưu master, khóa hoặc mật kh
 XE: thêm xe với số km hiện tại, mỗi phụ tùng có chu kỳ ngày/tháng hoặc km.
 Hạn tính theo mốc đến trước; ghi đã thay để lưu lần trước và tính hạn mới.
 JSON backup chỉ có thông tin sự kiện (không có hình thiệp, mật khẩu, xe).
+
+## Sổ đám cưới v3.1
+Biểu mẫu gọn: tên (tự thêm “Đám cưới”), ngày giờ, quan hệ, tiền mừng, Google Maps (link hoặc địa chỉ), ảnh thiệp và ghi chú. Không bắt buộc nhập tiền mừng; để trống khác với 0. Ngày cưới đã đến/đã qua: bấm “✓ Đã đi” trên thẻ để xác nhận, hoặc bỏ xác nhận. Sự kiện cũ chưa được đánh dấu đã đi; dữ liệu cũ không bị xóa. Thống kê theo ngày cưới dương lịch, tổng số đã đi và tiền mừng đã ghi theo tháng/năm; có chi tiết 12 tháng và cảnh báo nếu thiếu tiền mừng. Trình duyệt/màn hình rất nhỏ hoặc khi bật bàn phím có thể cần cuộn.

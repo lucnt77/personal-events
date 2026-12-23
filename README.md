@@ -1,20 +1,20 @@
-# Sổ Sự Kiện v3.0 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
+# Sổ Sự Kiện v3.1 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
 Ứng dụng HTML/CSS/JavaScript thuần, Supabase Auth/Postgres/Storage, GitHub Pages.
 
-## Nâng cấp v1.1/v2.0 (giữ nguyên dữ liệu)
+## Nâng cấp v1.1/v2.0/v3.0 (giữ nguyên dữ liệu)
 1. Sao lưu JSON thông tin sự kiện và sao lưu cơ sở dữ liệu nếu có.
-2. Trong project Supabase hiện tại, mở SQL Editor > New query. Chạy toàn bộ `supabase/migration-v3.sql` (hoặc tải migration-v3.sql từ giao diện). Không xóa bảng, không tạo project mới. Ngày, lịch lặp, ảnh thiệp và tiền mừng hiện có được giữ nguyên (migration v2 được chạy lại an toàn, rồi thêm v3). Các trường mới có giá trị mặc định/null.
-3. Giải nén ZIP v3.0, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
+2. Trong project Supabase hiện tại, mở SQL Editor > New query. Chạy toàn bộ `supabase/migration-v3.1.sql` (hoặc tải migration-v3.1.sql từ giao diện). Không xóa bảng, không tạo project mới. Ngày, lịch lặp, ảnh thiệp và tiền mừng hiện có được giữ nguyên (migration v2 được chạy lại an toàn, rồi thêm v3). Các trường mới có giá trị mặc định/null.
+3. Giải nén ZIP v3.1, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
 4. Commit, push main:
    ```bash
    git add .
-   git commit -m "feat: v3.0 reminders encrypted vault maintenance"
+   git commit -m "feat: v3.1 reminders encrypted vault maintenance"
    git push origin main
    ```
 5. Settings > Pages > Source chọn GitHub Actions, kiểm tra Actions > Deploy GitHub Pages thành công. Nếu checkout của một run cũ không tìm thấy ref, chạy workflow mới trên main mới nhất, không rerun commit đã mất. Mở website, đăng nhập tài khoản Supabase cũ. Nếu hiện thông báo cần migration, chạy SQL rồi đồng bộ lại.
 
 ## Dự án mới
-Chạy toàn bộ `dist/schema.sql` (schema gốc + migration) trong SQL Editor. Bật Email/password trong Authentication, đặt Site URL theo website triển khai. Tạo tài khoản hoặc đăng nhập sau khi xác minh email. `supabase/schema.sql` là schema gốc v1; `supabase/migration-v3.sql` là phần nâng cấp.
+Chạy toàn bộ `dist/schema.sql` (schema gốc + migration) trong SQL Editor. Bật Email/password trong Authentication, đặt Site URL theo website triển khai. Tạo tài khoản hoặc đăng nhập sau khi xác minh email. `supabase/schema.sql` là schema gốc v1; `supabase/migration-v3.1.sql` là phần nâng cấp.
 
 ## Nhắc sự kiện
 Trong chi tiết sự kiện đặt số ngày nhắc trước 0–365; để trống tắt nhắc. Lịch âm dương gộp tất cả/sắp tới/đã qua, ngày gần nhất trước. Lặp lại hiển thị lần kế tiếp (không tạo bản ghi cho mỗi lần). Hiển thị số ngày còn lại. Bảng nhắc luôn hoạt động khi mở web. Nếu trình duyệt cho phép, bật thông báo bằng nút trong trang; kiểm tra mỗi phút và khi đồng bộ/trở lại tab. Thông báo chung không chứa tiêu đề sự kiện, hạn chế để lộ thông tin trên màn hình khóa. Không có push/email khi đóng website; hỗ trợ tùy trình duyệt. Mỗi phiên tab hạn chế nhắc trùng theo ngày/sự kiện.
@@ -43,3 +43,6 @@ Không cần cấu hình lại khi mở máy mới; chỉ đăng nhập. Không 
 ## Chạy và kiểm tra
 `npm test` chạy test Node, không cần cài dependencies. `python3 -m http.server 8000 --directory dist`, mở http://localhost:8000. Có cấu hình nhúng sẽ yêu cầu đăng nhập; chế độ chưa cấu hình cho phép dữ liệu cục bộ, không lưu ảnh thiệp.
 Thử tạo sự kiện lặp âm/dương, thêm một đám cưới có ảnh và địa chỉ, tải lại, đăng nhập cùng email ở máy khác. Không có mật khẩu hoặc quyền SQL của chủ project nên kiểm thử Supabase thật do chủ project thực hiện.
+
+## Sổ đám cưới v3.1
+Biểu mẫu gọn: tên (tự thêm “Đám cưới”), ngày giờ, quan hệ, tiền mừng, Google Maps (link hoặc địa chỉ), ảnh thiệp và ghi chú. Không bắt buộc nhập tiền mừng; để trống khác với 0. Ngày cưới đã đến/đã qua: bấm “✓ Đã đi” trên thẻ để xác nhận, hoặc bỏ xác nhận. Sự kiện cũ chưa được đánh dấu đã đi; dữ liệu cũ không bị xóa. Thống kê theo ngày cưới dương lịch, tổng số đã đi và tiền mừng đã ghi theo tháng/năm; có chi tiết 12 tháng và cảnh báo nếu thiếu tiền mừng. Trình duyệt/màn hình rất nhỏ hoặc khi bật bàn phím có thể cần cuộn.

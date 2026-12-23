@@ -47,10 +47,38 @@ export function safeMap(value){
 export function eventsOn(events,key){return events.filter(e=>occursOn(e,key)).sort((a,b)=>(a.event_time||"").localeCompare(b.event_time||"")||a.title.localeCompare(b.title))}
 export function sortEvents(events,today=dateKey(),past=false){return [...events].sort((a,b)=>{let cmp=nextDate(a,today).localeCompare(nextDate(b,today));return (past?-cmp:cmp)||(a.event_time||"").localeCompare(b.event_time||"")||a.title.localeCompare(b.title)})}
 export function calendarCells(year,month){const first=new Date(year,month,1);const offset=(first.getDay()+6)%7;first.setDate(1-offset);return Array.from({length:42},(_,i)=>{let d=new Date(first);d.setDate(first.getDate()+i);return {key:dateKey(d),day:d.getDate(),out:d.getMonth()!==month}})}
+// Wedding titles are canonicalized on save (and displayed consistently for legacy rows).
+export function weddingName(title){
+ let name=String(title??"").trim();
+ const prefix=/^(?:đám|tiệc)\s+cưới(?:\s*[:–—-]\s*|\s+|$)/iu;
+ while(prefix.test(name))name=name.replace(prefix,"").trim();
+ return name;
+}
+export const weddingTitle=title=>"Đám cưới"+(weddingName(title)?" "+weddingName(title):"");
+export const eventTitle=e=>e.category==="wedding"?weddingTitle(e.title):e.title;
+// A single Maps field accepts a Google Maps link or an address. Preserve an old
+// address only when the existing link is unchanged.
+export function parseWeddingMap(value,old={}){
+ const v=String(value??"").trim();if(!v)return {location:"",map_url:null};
+ if(/^(?:[a-z][a-z0-9+.-]*:|www\.|maps\.app\.goo\.gl|maps\.google\.com|goo\.gl\/maps)/i.test(v)){
+  const url=safeMap(/^https?:/i.test(v)?v:/^(www\.|maps\.|goo\.)/i.test(v)?"https://"+v:v);
+  if(url.length>2048)throw Error("Đường dẫn Google Maps quá dài.");
+  return {map_url:url,location:old.map_url&&safeMap(old.map_url)===url?(old.location||""):""};
+ }
+ if(v.length>160)throw Error("Địa chỉ không quá 160 ký tự.");
+ return {location:v,map_url:null};
+}
+export function weddingSummary(events,year,month,today){
+ const yy=String(year),mm=String(month).padStart(2,"0"),zero=()=>({count:0,amount:0,missing:0});
+ const annual=zero(),monthly=zero(),byMonth=Array.from({length:12},zero);
+ const add=(bucket,e)=>{bucket.count++;if(e.gift_amount==null)bucket.missing++;else bucket.amount+=Number(e.gift_amount)};
+ for(const e of events){if(e.category!=="wedding"||e.wedding_attended!==true||!validDate(e.event_date)||e.event_date>today||e.event_date.slice(0,4)!==yy)continue;add(annual,e);add(byMonth[Number(e.event_date.slice(5,7))-1],e);if(e.event_date.slice(5,7)===mm)add(monthly,e)}
+ return {annual,monthly,byMonth};
+}
 export function normalizeEvent(data){
  const s=x=>typeof x==="string"?x.trim():"";
- const t=s(data.title), d=s(data.event_date), time=s(data.event_time), cat=s(data.category)||"other", rec=s(data.recurrence)||"none", notes=s(data.notes), location=s(data.location);
- if(!t||t.length>120||!validDate(d)||!Object.hasOwn(CATEGORIES,cat)||!Object.hasOwn(RECURRENCES,rec)||notes.length>2000||location.length>160|| (time&&!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(time))) throw new Error("Sự kiện có thông tin không hợp lệ.");
+ const cat=s(data.category)||"other",t=cat==="wedding"?weddingTitle(data.title):s(data.title), d=s(data.event_date), time=s(data.event_time), rec=s(data.recurrence)||"none", notes=s(data.notes), location=s(data.location);
+ if(!s(data.title)||!t||t.length>120||!validDate(d)||!Object.hasOwn(CATEGORIES,cat)||!Object.hasOwn(RECURRENCES,rec)||notes.length>2000||location.length>160|| (time&&!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(time))) throw new Error("Sự kiện có thông tin không hợp lệ.");
  const calendar_type=s(data.calendar_type)||"solar";
  if(!["solar","lunar"].includes(calendar_type))throw new Error("Loại lịch không hợp lệ.");
  const l=calendar_type==="lunar"?solarToLunar(d):null;
@@ -65,7 +93,7 @@ export function normalizeEvent(data){
  if(invitation_path&&!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(invitation_path))throw new Error("Đường dẫn thiệp không hợp lệ.");
  const reminder_days=data.reminder_days===null||data.reminder_days===undefined||data.reminder_days===""?null:Number(data.reminder_days);
  if(reminder_days!==null&&(!Number.isInteger(reminder_days)||reminder_days<0||reminder_days>365))throw new Error("Số ngày nhắc trước từ 0 đến 365.");
- return {reminder_days,title:t,event_date:d,event_time:time?time.slice(0,5):null,category:cat,recurrence:rec,location,notes,calendar_type,lunar_year:l?.year??null,lunar_month:l?.month??null,lunar_day:l?.day??null,lunar_leap:l?.leap??false,wedding_relation:relation,gift_amount:gift,map_url:map_url||null,invitation_path:invitation_path||null};
+ return {wedding_attended:wedding&&data.wedding_attended===true,reminder_days,title:t,event_date:d,event_time:time?time.slice(0,5):null,category:cat,recurrence:rec,location,notes,calendar_type,lunar_year:l?.year??null,lunar_month:l?.month??null,lunar_day:l?.day??null,lunar_leap:l?.leap??false,wedding_relation:relation,gift_amount:gift,map_url:map_url||null,invitation_path:invitation_path||null};
 }
 export function seedDemo(today=dateKey()){let offset=n=>addDays(today,n);return [
  {title:"Sinh nhật mẹ",event_date:offset(3),event_time:"18:00",category:"birthday",recurrence:"yearly",location:"Nhà",notes:"Chuẩn bị bánh và hoa."},
