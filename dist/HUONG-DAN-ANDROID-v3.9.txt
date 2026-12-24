@@ -1,0 +1,56 @@
+SỔ SỰ KIỆN v3.9 — ANDROID SMART WIDGET EDITION
+
+1. TẠO FILE APK (GitHub Actions)
+- Giải nén SoSuKien-v3.9-source.zip vào repo GitHub hiện tại. Giữ thư mục .git.
+- Giữ dist/, android/, scripts/, tests/, .github/workflows/ và package.json.
+- Nếu repo đã đặt SUPABASE_URL và SUPABASE_PUBLISHABLE_KEY trong Settings >
+  Secrets and variables > Actions > Variables, giữ nguyên. Nếu không, cấu hình
+  publishable đã tích hợp trong dist/supabase-config.js vẫn dùng được.
+  Tuyệt đối không dùng service_role / secret key.
+- git add .
+  git commit -m "Upgrade So Su Kien v3.9 Android widget"
+  git push origin main
+- GitHub > Actions > Build Android APK > Run workflow > main > Run workflow.
+- Khi job thành công, mở job > Artifacts > SoSuKien-v3.9-Android.
+  Tải ZIP artifact, giải nén app-debug.apk. Cài trên Android 8 trở lên.
+- Khi Android hỏi, cho phép cài ứng dụng không rõ nguồn gốc chỉ cho trình quản
+  lý tệp bạn đang sử dụng, sau đó có thể tắt lại.
+- APK dùng debug signing của runner, phù hợp kiểm thử cá nhân. Các lần build
+  khác nhau có thể có chữ ký khác; nếu cập nhật không được, sao lưu, gỡ APK
+  cũ và cài mới; dữ liệu Supabase vẫn giữ nguyên. Với phát hành lâu dài,
+  cần thiết lập chữ ký release ổn định và giữ keystore riêng, không đưa vào Git.
+- Android Studio: mở thư mục android, dùng JDK 17 + SDK 35, Gradle 8.9, chạy
+  :app:assembleDebug. Có thể dùng Gradle 8.9 cài cục bộ: gradle -p android :app:assembleDebug.
+
+2. SỬ DỤNG WIDGET
+- Mở APK Sổ Sự Kiện, đăng nhập chính tài khoản Supabase đang dùng trên web.
+- Cài đặt > Widget Android: bật Hiển thị widget, chọn chế độ ẩn tên nếu
+  muốn, giao diện xanh ngọc hoặc xanh đậm, Lưu cài đặt widget.
+- Bấm Thêm widget để chọn một trong bốn mẫu; hoặc nhấn giữ màn hình chính
+  Android > Tiện ích > Sổ Sự Kiện.
+- Widget đếm ngược: sự kiện gần nhất, ngày bắt đầu, trạng thái đang diễn ra.
+- Widget sự kiện: danh sách ngày gần nhất, bấm vào từng dòng mở chi tiết.
+- Widget lịch âm dương: ngày dương lịch hiện tại và ngày âm lịch.
+- Widget bảo dưỡng: số mục đến/quá hạn, các phụ tùng ưu tiên và km/ngày
+  còn lại hoặc quá hạn; bấm vào phụ tùng mở lịch sử.
+- Có thể kéo thay đổi kích thước theo khả năng của launcher.
+- Nhắc nền: bật riêng và cấp quyền thông báo. Job chạy định kỳ khoảng 1 giờ
+  khi hệ thống cho phép, nhắc tổng hợp tối đa mỗi ngày; không phải báo thức
+  đúng giờ. Dựa trên ngày bắt đầu; không nhắc theo ngày kết thúc.
+
+3. GIỚI HẠN VÀ BẢO MẬT
+- APK là Android WebView đóng gói source HTML/CSS/JS cục bộ + widget Android
+  native. Không thay thế website/PWA; dùng cùng tài khoản và Supabase.
+- Không cần migration mới ngoài migration v3.8 nếu chưa chạy.
+- Widget nhận bản tóm tắt 31 ngày từ lần đồng bộ, được lưu AES-GCM bằng
+  Android Keystore. Không gửi mật khẩu, access/refresh token, ghi chú, biển số,
+  ảnh thiệp hay số tiền mừng sang widget.
+- Widget tự đổi ngày theo giờ Việt Nam, không tự đăng nhập Supabase khi ứng
+  dụng đóng; dữ liệu sửa trên thiết bị khác cần mở app và đồng bộ. Mốc km sử
+  dụng công-tơ-mét lần đồng bộ gần nhất. Hết 31 ngày cần mở app đồng bộ lại.
+- Màn hình chính là nơi người khác có thể nhìn thấy: tùy chọn Ẩn tên giúp
+  giảm lộ thông tin. Đăng xuất hoặc tắt widget sẽ xóa bản tóm tắt trên thiết bị.
+- iPhone: tiếp tục dùng PWA v3.9; chưa có widget WidgetKit.
+- Kiểm thử JavaScript và đối chiếu mã nguồn native đã chạy; APK cần được
+  build và kiểm thử thực tế bằng GitHub Actions/Android Studio. Không đưa
+  secret key, thông tin tài khoản hoặc keystore vào Git.

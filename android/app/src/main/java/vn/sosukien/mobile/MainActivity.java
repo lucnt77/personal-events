@@ -1,0 +1,161 @@
+package vn.sosukien.mobile;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.appwidget.AppWidgetManager;
+import android.content.ClipData;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.View;
+import android.webkit.*;
+import android.widget.Toast;
+import androidx.core.content.FileProvider;
+import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+
+public final class MainActivity extends Activity {
+    private static final String ORIGIN="https://appassets.androidplatform.net";
+    private static final String PAGE=ORIGIN+"/assets/index.html";
+    private static final int PICK_FILE=41,SAVE_FILE=42,NOTIFY_PERMISSION=43;
+    private WebView web;
+    private ValueCallback<Uri[]> picker;
+    private Uri photoUri;
+    private File photoFile;
+    private byte[] download;
+    private String nextRoute="";
+    private boolean loaded=false;
+    private static boolean safeRoute(String r){return r!=null&&r.matches("(calendar|vehicles|(event|part)/[A-Za-z0-9_-]{1,64})");}
+    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        nextRoute=getIntent().getStringExtra("route");if(!safeRoute(nextRoute))nextRoute="";
+        web=new WebView(this);web.setBackgroundColor(0xfff7f8f5);setContentView(web);
+        if(Build.VERSION.SDK_INT>=35)web.setOnApplyWindowInsetsListener((view,insets)->{
+            android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());
+            view.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;
+        });
+        WebSettings settings=web.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);settings.setAllowContentAccess(true);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);settings.setSupportMultipleWindows(false);
+        settings.setAllowFileAccessFromFileURLs(false);settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        WebView.setWebContentsDebuggingEnabled(false);
+        WebViewAssetLoader assetLoader=new WebViewAssetLoader.Builder().addPathHandler("/assets/",path->{
+            if(path.contains(".."))return new WebResourceResponse("text/plain","UTF-8",null);
+            try{
+                String mime=path.endsWith(".js")||path.endsWith(".mjs")?"text/javascript":path.endsWith(".wasm")?"application/wasm":path.endsWith(".webmanifest")||path.endsWith(".json")?"application/json":path.endsWith(".css")?"text/css":path.endsWith(".html")?"text/html":path.endsWith(".png")?"image/png":"application/octet-stream";
+                return new WebResourceResponse(mime,mime.startsWith("text/")||mime.equals("application/json")?"UTF-8":null,getAssets().open(path));
+            }catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",null);}
+        }).build();
+        web.setWebViewClient(new WebViewClient(){
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){
+                Uri uri=request.getUrl();if(ORIGIN.equals(uri.getScheme()+"://"+uri.getHost())&&uri.getPort()==-1){
+                    WebResourceResponse r=assetLoader.shouldInterceptRequest(uri);
+                    return r!=null?r:new WebResourceResponse("text/plain","UTF-8",null);
+                }
+                return null;
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
+                Uri uri=request.getUrl();
+                if("https".equals(uri.getScheme())&&"appassets.androidplatform.net".equals(uri.getHost())&&uri.getPort()==-1&&"/assets/index.html".equals(uri.getPath()))return false;
+                if(request.isForMainFrame()&&"https".equals(uri.getScheme())){try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(Exception e){toast("Không mở được liên kết");}}
+                return true;
+            }
+            @Override public void onPageFinished(WebView v,String url){if(url.startsWith(PAGE)){loaded=true;dispatchRoute();}}
+        });
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> callback,FileChooserParams params){return chooseFile(callback,params);}
+        });
+        if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
+            WebViewCompat.addWebMessageListener(web,"SSKNative",Collections.singleton(ORIGIN),(view,message,sourceOrigin,isMainFrame,reply)->{
+                if(!isMainFrame||!ORIGIN.equals(sourceOrigin.toString()))return;
+                String raw=message.getData();if(raw==null||raw.length()>24*1024*1024)return;
+                try{handle(new JSONObject(raw));}catch(Exception e){toast("Không xử lý được yêu cầu ứng dụng");}
+            });
+        }else toast("Cập nhật Android System WebView để sử dụng widget.");
+        String initial=nextRoute; nextRoute="";web.loadUrl(PAGE+(initial.isEmpty()?"":"#"+initial));
+    }
+    private void dispatchRoute(){
+        if(!loaded||!safeRoute(nextRoute))return;
+        String route=nextRoute;nextRoute="";
+        web.evaluateJavascript("if(window.SSKWidgetRoute)window.SSKWidgetRoute("+JSONObject.quote(route)+")",null);
+    }
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);String route=intent.getStringExtra("route");if(safeRoute(route)){nextRoute=route;dispatchRoute();}}
+    @Override protected void onResume(){super.onResume();if(web!=null&&loaded)web.evaluateJavascript("if(window.SSKWidgetResume)window.SSKWidgetResume()",null);}
+    private void handle(JSONObject m){
+        String type=m.optString("type");
+        if(type.equals("configure")){WidgetStore.configure(this,m);ReminderJob.configure(this);BaseWidget.refreshAll(this);}
+        else if(type.equals("events")||type.equals("vehicles")){if(WidgetStore.save(this,type,m))BaseWidget.refreshAll(this);}
+        else if(type.equals("clear")){WidgetStore.clear(this);ReminderJob.configure(this);BaseWidget.refreshAll(this);}
+        else if(type.equals("cancelReminders"))ReminderJob.configure(this);
+        else if(type.equals("permission")&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFY_PERMISSION);
+        else if(type.equals("pin"))pin();
+        else if(type.equals("download"))saveFile(m);
+    }
+    private void pin(){
+        AppWidgetManager mgr=AppWidgetManager.getInstance(this);
+        if(!mgr.isRequestPinAppWidgetSupported()){toast("Nhấn giữ màn hình chính → Tiện ích → Sổ Sự Kiện");return;}
+        String[] titles={"Đếm ngược sự kiện","Sự kiện sắp tới","Lịch âm dương","Bảo dưỡng xe"};
+        Class<?>[] types={CountdownWidget.class,AgendaWidget.class,LunarWidget.class,VehicleWidget.class};
+        new AlertDialog.Builder(this).setTitle("Thêm widget").setItems(titles,(d,i)->mgr.requestPinAppWidget(new ComponentName(this,types[i]),null,null)).show();
+    }
+    private boolean chooseFile(ValueCallback<Uri[]> callback,WebChromeClient.FileChooserParams params){
+        if(picker!=null)picker.onReceiveValue(null);picker=callback;photoUri=null;
+        String[] accepts=params.getAcceptTypes();String mime=accepts!=null&&accepts.length==1&&!accepts[0].isEmpty()?accepts[0]:"*/*";
+        if(mime.startsWith("."))mime="*/*";
+        Intent select=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime);
+        if(params.getMode()==WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)select.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        Intent choose=Intent.createChooser(select,"Chọn tệp");
+        if(mime.startsWith("image/")){
+            try{
+                File cameraDir=new File(getCacheDir(),"camera");cameraDir.mkdirs();File[] old=cameraDir.listFiles();if(old!=null)for(File f:old)if(System.currentTimeMillis()-f.lastModified()>86400000L)f.delete();photoFile=File.createTempFile("card_",".jpg",cameraDir);
+                photoUri=FileProvider.getUriForFile(this,getPackageName()+".files",photoFile);
+                Intent take=new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT,photoUri);
+                take.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                take.setClipData(ClipData.newRawUri("Ảnh",photoUri));
+                if(params.isCaptureEnabled()){try{startActivityForResult(take,PICK_FILE);return true;}catch(Exception ignored){}}
+                choose.putExtra(Intent.EXTRA_INITIAL_INTENTS,new Intent[]{take});
+            }catch(Exception ignored){photoUri=null;}
+        }
+        try{startActivityForResult(choose,PICK_FILE);return true;}catch(Exception e){picker.onReceiveValue(null);picker=null;return false;}
+    }
+    private void saveFile(JSONObject m){
+        if(download!=null)return;
+        String name=m.optString("name","so-su-kien.txt").replaceAll("[\\/\r\n]","_");
+        if(name.length()>120)name=name.substring(0,120);
+        try{download=Base64.decode(m.optString("base64"),Base64.DEFAULT);if(download.length>16*1024*1024)throw new IllegalArgumentException();}
+        catch(Exception e){download=null;toast("Tệp quá lớn hoặc không hợp lệ");return;}
+        Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(m.optString("mime","application/octet-stream")).putExtra(Intent.EXTRA_TITLE,name);
+        try{startActivityForResult(i,SAVE_FILE);}catch(Exception e){download=null;toast("Không lưu được tệp");}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request==PICK_FILE&&picker!=null){
+            Uri[] picked=null;
+            if(result==RESULT_OK){
+                if(data!=null&&data.getClipData()!=null){ArrayList<Uri> list=new ArrayList<>();for(int i=0;i<data.getClipData().getItemCount();i++)list.add(data.getClipData().getItemAt(i).getUri());picked=list.toArray(new Uri[0]);}
+                else if(data!=null&&data.getData()!=null)picked=new Uri[]{data.getData()};
+                else if(photoUri!=null&&photoFile!=null&&photoFile.length()>0)picked=new Uri[]{photoUri};
+            }
+            picker.onReceiveValue(picked);picker=null;photoUri=null;
+        }else if(request==SAVE_FILE&&download!=null){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new Exception();out.write(download);toast("Đã lưu tệp");}catch(Exception e){toast("Không lưu được tệp");}}
+            download=null;
+        }
+    }
+    @Override public void onBackPressed(){web.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){if(d.requestClose)d.requestClose();else if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true}return false})()",value->{if(!"true".equals(value)){if(web.canGoBack())web.goBack();else finish();}});}
+    @Override protected void onDestroy(){if(web!=null){web.destroy();web=null;}super.onDestroy();}
+}

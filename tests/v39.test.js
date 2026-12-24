@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync,readdirSync} from "node:fs";
+import {eventWidgetSnapshot,vehicleWidgetSnapshot,WIDGET_DAYS} from "../dist/widget-core.js";
+const day="2026-12-24";
+const event={id:"trip-001",title:"Đi du lịch",event_date:"2026-12-26",event_end_date:"2026-12-30",category:"personal",recurrence:"none",calendar_type:"solar",reminder_days:2,notes:"PRIVATE NOTE",location:"PRIVATE LOCATION",invitation_path:"PRIVATE IMAGE"};
+test("widget countdown, multi-day status, reminder start, and no expired event",()=>{
+ const x=eventWidgetSnapshot([event],day,{reminders:true});
+ assert.equal(Object.keys(x.days).length,WIDGET_DAYS);
+ assert.equal(x.days[day].events[0].days,2);
+ assert.equal(x.days[day].reminders[0].date,"2026-12-26");
+ assert.equal(x.days["2026-12-28"].events[0].status,"ongoing");
+ assert.equal(x.days["2026-12-28"].events[0].remaining,2);
+ assert.equal(x.days["2026-12-28"].reminders.length,0);
+ assert.equal(x.days["2026-12-31"].events.length,0);
+ assert.ok(x.days[day].lunar.endsWith(" âm"));
+ assert.doesNotMatch(JSON.stringify(x),/PRIVATE|notes|location|invitation_path|gift_amount/);
+});
+test("widget follows lunar annual recurrence and hides names",()=>{
+ const x=eventWidgetSnapshot([{...event,id:"birthday",title:"Tên riêng",event_date:"2026-02-17",event_end_date:null,recurrence:"yearly",calendar_type:"lunar"}],day,{hideNames:true});
+ assert.equal(x.days[day].events[0].start,"2027-02-06");
+ assert.equal(x.days[day].events[0].title,"Sự kiện cá nhân");
+ assert.doesNotMatch(JSON.stringify(x),/Tên riêng/);
+ assert.equal(x.days[day].reminders.length,0);
+});
+test("vehicle snapshot sorts urgent cycles, reuses odometer, avoids private price, plate, note",()=>{
+ const v={id:"v1",name:"SH",odometer:31930,plate:"PRIVATE PLATE",notes:"PRIVATE NOTE"};
+ const a={id:"part1",vehicle_id:"v1",part:"Bugi",last_date:"2024-06-11",last_km:14300,interval_km:10000,history:[{price:280000}]};
+ const b={id:"part2",vehicle_id:"v1",part:"Dầu máy",last_date:"2026-12-01",last_km:31930,interval_days:30};
+ const x=vehicleWidgetSnapshot([v],[a,b],day);
+ assert.equal(x.days[day].overdue,1);assert.equal(x.days[day].parts[0].id,"part1");
+ assert.match(x.days[day].parts[0].detail,/Quá 7.630 km/);
+ assert.equal(x.days["2027-01-01"].overdue,2);
+ assert.doesNotMatch(JSON.stringify(x),/PRIVATE|280000|plate|history/);
+ const hidden=vehicleWidgetSnapshot([v],[a],day,{hideNames:true});
+ assert.equal(hidden.days[day].parts[0].title,"Phụ tùng");
+ assert.equal(hidden.days[day].parts[0].vehicle,"Xe cá nhân");
+});
+test("four Android widget providers, private bridge, encrypted store and build workflow",()=>{
+ const root=new URL("../android/app/src/main/",import.meta.url);
+ const read=(n)=>readFileSync(new URL(n,root),"utf8");
+ const manifest=read("AndroidManifest.xml");
+ for(const name of ["CountdownWidget","AgendaWidget","LunarWidget","VehicleWidget"])assert.match(manifest,new RegExp(name));
+ assert.match(manifest,/allowBackup="false"/);
+ const activity=read("java/vn/sosukien/mobile/MainActivity.java");
+ assert.match(activity,/Collections.singleton\(ORIGIN\)/);assert.match(activity,/!isMainFrame/);
+ assert.match(activity,/setAllowFileAccess\(false\)/);
+ assert.match(read("java/vn/sosukien/mobile/WidgetStore.java"),/AES\/GCM\/NoPadding/);
+ const workflow=readFileSync(new URL("../.github/workflows/android.yml",import.meta.url),"utf8");
+ assert.match(workflow,/:app:assembleDebug/);assert.match(workflow,/app-debug.apk/);
+});

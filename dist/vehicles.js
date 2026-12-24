@@ -1,3 +1,4 @@
+import {nativeSaveBlob} from "./widget-bridge.js";
 import {makeXlsx,readXlsx} from "./xlsx-lite.js";
 import {EXCEL_HEADERS,parseRepairSheet,prepareRepairImport,exportRepairRows} from "./maintenance-excel.js";
 import {escapeHTML as h} from "./core.js";
@@ -7,7 +8,7 @@ const labels={overdue:"Quá hạn",due:"Đến hạn",soon:"Sắp đến hạn",
 const fmt=n=>Number(n).toLocaleString("vi-VN"), km=n=>fmt(n)+" km", money=n=>n==null?"Chưa ghi giá":fmt(n)+" ₫";
 const priceField=(value)=>fld("price","Giá phụ tùng (VNĐ)",value,'type="number" min="0" max="100000000000" step="1" inputmode="numeric" placeholder="Chưa ghi giá"');
 const fld=(id,label,value,attrs="")=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" name="'+id+'" value="'+h(value??"")+'" '+attrs+'></div>';
-export function mountVehicles(root,{cloud,today,toast,fmtDate}){
+export function mountVehicles(root,{cloud,today,toast,fmtDate,onWidgetChange,openPart}){
  let vehicles=[],plans=[],selected="all",status="all",busy=false,ready=false,error="",editing=null,historyQuery="",historyLimit=20;
  const active=()=>root.isConnected;
  const remote=!!cloud?.user;
@@ -50,9 +51,9 @@ export function mountVehicles(root,{cloud,today,toast,fmtDate}){
    '</button></article>'
   }).join("")+'</div>':'<section class="panel empty"><strong>Chưa có lịch phù hợp</strong>Thêm lịch thay phụ tùng hoặc đổi bộ lọc.</section>');
  }
- async function load(){busy=true;ready=false;error="";render();try{if(remote){[vehicles,plans]=await Promise.all([cloud.tableList(VT),cloud.tableList(PT)])}else{const raw=localStorage.getItem(LOCAL),o=raw?JSON.parse(raw):{vehicles:[],plans:[]};if(!Array.isArray(o.vehicles)||!Array.isArray(o.plans))throw Error("Dữ liệu cục bộ bị lỗi.");vehicles=o.vehicles;plans=o.plans}ready=true}catch(e){error="Không tải được lịch bảo dưỡng: "+e.message}finally{busy=false;render()}}
+ async function load(){busy=true;ready=false;error="";render();try{if(remote){[vehicles,plans]=await Promise.all([cloud.tableList(VT),cloud.tableList(PT)])}else{const raw=localStorage.getItem(LOCAL),o=raw?JSON.parse(raw):{vehicles:[],plans:[]};if(!Array.isArray(o.vehicles)||!Array.isArray(o.plans))throw Error("Dữ liệu cục bộ bị lỗi.");vehicles=o.vehicles;plans=o.plans}ready=true;if(active())onWidgetChange?.(vehicles,plans)}catch(e){error="Không tải được lịch bảo dưỡng: "+e.message}finally{busy=false;render();if(ready&&active()&&openPart){const p=plans.find(p=>p.id===openPart);openPart=null;if(p)partDetails(p)}}}
  async function persist(table,payload,old){if(remote)return old?cloud.tableUpdate(table,old.id,old.revision,payload):cloud.tableInsert(table,payload);return {...old,...payload,id:old?.id||crypto.randomUUID(),revision:(old?.revision??-1)+1}}
- function setRows(v,p){if(!remote)localStorage.setItem(LOCAL,JSON.stringify({vehicles:v,plans:p}));vehicles=v;plans=p}
+ function setRows(v,p){if(!remote)localStorage.setItem(LOCAL,JSON.stringify({vehicles:v,plans:p}));vehicles=v;plans=p;if(active())onWidgetChange?.(vehicles,plans)}
  function put(table,old,row){let v=vehicles,p=plans;if(table===VT)v=old?v.map(x=>x.id===old.id?row:x):[...v,row];else p=old?p.map(x=>x.id===old.id?row:x):[...p,row];setRows(v,p)}
  function close(){root.querySelector("#carDialog")?.remove();editing=null}
  function dialog(title,body,canDelete=false,readOnly=false){close();const d=document.createElement("dialog");d.id="carDialog";d.innerHTML='<form id="carForm"><div class="modal-head"><div><h2>'+title+'</h2></div><button type="button" data-car="cancel" class="icon-btn">×</button></div>'+body+'<div class="modal-footer">'+(canDelete?'<button class="danger" type="button" data-car="delete">Xóa</button>':"")+'<div class="spacer"></div><button class="secondary" type="button" data-car="cancel">'+(readOnly?'Đóng':'Hủy')+'</button>'+(readOnly?'':'<button class="primary" type="submit">Lưu</button>')+'</div></form>';root.append(d);d.addEventListener("cancel",e=>{e.preventDefault();if(!busy)returnFromEditor()});d.showModal()}
@@ -116,7 +117,7 @@ export function mountVehicles(root,{cloud,today,toast,fmtDate}){
   dialog("Ghi lần thay mới: "+h(p.part),'<div class="part-match"><strong>Chu kỳ cố định: '+h(cycleText(p))+'</strong><span>Giữ lại lần thay trước và tính hạn tiếp theo theo chu kỳ đã lưu.</span></div>'+fld("replace_date","Ngày thay",today(),'required type="date" max="'+today()+'" min="'+h(p.last_date)+'"')+fld("replace_km","Km lúc thay",v.odometer,'required type="number" min="'+Number(p.last_km)+'" max="10000000" inputmode="numeric"')+priceField(latestPrice(p))+'<p class="more-info">'+(latestPrice(p)==null?"Chưa ghi giá lần trước.":"Giá đề xuất từ lần trước: "+money(latestPrice(p))+". Có thể sửa.")+' Nếu km lúc thay cao hơn công-tơ-mét, số km xe sẽ được cập nhật theo.</p><div class="field"><label for="notes">Ghi chú lần thay này</label><textarea id="notes" name="notes" maxlength="2000"></textarea></div>');
   editing={kind:"replace",old:p,from:"part"};
  }
- function downloadXlsx(rows,name,sheetName="Lich_su"){const bytes=makeXlsx(rows,{sheetName});if(bytes.length>12*1024*1024)throw Error("File quá lớn. Chọn một xe để xuất.");const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ function downloadXlsx(rows,name,sheetName="Lich_su"){const bytes=makeXlsx(rows,{sheetName});if(bytes.length>12*1024*1024)throw Error("File quá lớn. Chọn một xe để xuất.");const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});if(nativeSaveBlob(blob,name))return;const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  function exportExcel(){
   try{const rows=exportRepairRows(vehicles,plans,selected);if(rows.length===1)return toast("Chưa có lịch sử để xuất.",true);downloadXlsx(rows,"Lich-su-bao-duong-"+today()+".xlsx");toast("Đã chuẩn bị file Excel: "+(rows.length-1)+" dòng.")}
   catch(e){toast(e.message,true)}

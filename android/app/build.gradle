@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+def webAssetsDir = layout.buildDirectory.dir("generated/sskAssets")
+android {
+    namespace 'vn.sosukien.mobile'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'vn.sosukien.mobile'
+        minSdk 26
+        targetSdk 35
+        versionCode 390
+        versionName '3.9.0'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main.assets.srcDir(webAssetsDir) }
+}
+tasks.register('syncWebAssets', Copy) {
+    from(rootProject.file('../dist')) { exclude '**/*.zip', '**/*.ts.txt' }
+    into(webAssetsDir)
+}
+tasks.named('preBuild').configure { dependsOn('syncWebAssets') }
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.15.0'
+}

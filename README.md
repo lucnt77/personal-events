@@ -1,14 +1,14 @@
-# Sổ Sự Kiện v3.8 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
+# Sổ Sự Kiện v3.9 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
 Ứng dụng HTML/CSS/JavaScript thuần, Supabase Auth/Postgres/Storage, GitHub Pages.
 
 ## Nâng cấp v1.1/v2.0/v3.0 (giữ nguyên dữ liệu)
 1. Sao lưu JSON thông tin sự kiện và sao lưu cơ sở dữ liệu nếu có.
 2. Trong project Supabase hiện tại, mở SQL Editor > New query. Chạy toàn bộ `supabase/migration-v3.1.sql` (hoặc tải migration-v3.1.sql từ giao diện). Không xóa bảng, không tạo project mới. Ngày, lịch lặp, ảnh thiệp và tiền mừng hiện có được giữ nguyên (migration v2 được chạy lại an toàn, rồi thêm v3). Các trường mới có giá trị mặc định/null.
-3. Giải nén ZIP v3.8, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
+3. Giải nén ZIP v3.9, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
 4. Commit, push main:
    ```bash
    git add .
-   git commit -m "feat: v3.8 multi-day events and installable PWA"
+   git commit -m "feat: v3.9 Android widget edition"
    git push origin main
    ```
 5. Settings > Pages > Source chọn GitHub Actions, kiểm tra Actions > Deploy GitHub Pages thành công. Nếu checkout của một run cũ không tìm thấy ref, chạy workflow mới trên main mới nhất, không rerun commit đã mất. Mở website, đăng nhập tài khoản Supabase cũ. Nếu hiện thông báo cần migration, chạy SQL rồi đồng bộ lại.
@@ -81,3 +81,18 @@ Lịch trình thay thế hiển thị tên phụ tùng, ngày thay gần nhất 
 - Chạy một lần dist/migration-v3.8.sql trong Supabase SQL Editor rồi Đồng bộ. Trường event_end_date có thể NULL; sự kiện cũ không đổi, vẫn đọc/ghi sự kiện một ngày nếu chưa chạy SQL. Dự án mới dùng dist/schema.sql.
 - Tạo sự kiện > chọn Một ngày hoặc Nhiều ngày > chọn ngày bắt đầu và kết thúc (ngày kết thúc nhập dương lịch). Cả hai ngày đều được tính; người dùng xem Đang diễn ra trong suốt khoảng này. Nếu lặp âm/dương, lần tiếp theo giữ số ngày của khoảng gốc; ngày bắt đầu lặp theo quy tắc lịch đã có. Nhắc trước chỉ đếm ngày bắt đầu của mỗi lần lặp, không nhắc theo ngày kết thúc. Đám cưới giữ biểu mẫu một ngày.
 - Cài mini app: mở website HTTPS bằng Chrome Android > menu > Cài đặt ứng dụng (hoặc Thêm vào màn hình chính). iPhone mở Safari > Chia sẻ > Thêm vào MH chính > Mở dưới dạng ứng dụng web nếu có > Thêm. Có hướng dẫn ngay trong Cài đặt / Cài ứng dụng và màn hình đăng nhập. Không cần APK, App Store. PWA dùng mạng để đăng nhập/đồng bộ, không lưu dữ liệu cá nhân vào CacheStorage; nhắc thông báo khi app đang mở, chưa có push nền. Các trình duyệt hỗ trợ khác nhau, có thể cần đăng nhập lại khi mở mini app.
+
+## v3.9 — Android Smart Widget Edition
+
+Website/PWA hiện có vẫn hoạt động và dùng cùng Supabase (không cần SQL v3.9).
+Project Android native WebView nằm tại `android/` và đóng gói source `dist/`.
+Trong GitHub Actions chạy workflow **Build Android APK**, tải artifact
+`SoSuKien-v3.9-Android` chứa `app-debug.apk`. Cài, đăng nhập, Cài đặt → Widget
+Android → bật và lưu rồi chọn Thêm widget. Bốn mẫu: đếm ngược, sự kiện sắp tới,
+lịch âm dương, bảo dưỡng xe. Có chế độ ẩn tên, hai màu và nhắc nền tùy chọn.
+
+Bản tóm tắt 31 ngày được mã hóa AES-GCM sử dụng Android Keystore; không chuyển
+token hoặc kho mật khẩu sang widget. Khi đóng app, widget cập nhật theo ngày
+từ dữ liệu đã tải, không đồng bộ cloud mới. Android kiểm soát giờ chạy nền.
+Đăng xuất/tắt widget xóa bản tóm tắt. iPhone vẫn sử dụng PWA.
+Xem đầy đủ [hướng dẫn Android](dist/HUONG-DAN-ANDROID-v3.9.txt).
