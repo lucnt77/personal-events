@@ -14,9 +14,17 @@ import android.os.Bundle;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.Toast;
+import android.widget.FrameLayout;
 import androidx.core.content.FileProvider;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
@@ -42,11 +50,34 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         nextRoute=getIntent().getStringExtra("route");if(!safeRoute(nextRoute))nextRoute="";
-        web=new WebView(this);web.setBackgroundColor(0xfff7f8f5);setContentView(web);
-        if(Build.VERSION.SDK_INT>=35)web.setOnApplyWindowInsetsListener((view,insets)->{
-            android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());
-            view.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;
+        // Android 15+ enforces edge-to-edge. Apply the safe area to a real
+        // parent container, not WebView padding (HTML can ignore that padding).
+        WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        FrameLayout safeRoot=new FrameLayout(this);
+        safeRoot.setBackgroundColor(0xfff7f8f5);
+        safeRoot.setClipToPadding(true);
+        web=new WebView(this);
+        web.setBackgroundColor(0xfff7f8f5);
+        safeRoot.addView(web,new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
+        ViewCompat.setOnApplyWindowInsetsListener(safeRoot,(view,insets)->{
+            // The union is a per-edge maximum, not an additive offset.
+            Insets safe=insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                | WindowInsetsCompat.Type.displayCutout()
+                | WindowInsetsCompat.Type.ime());
+            if(view.getPaddingLeft()!=safe.left || view.getPaddingTop()!=safe.top
+                || view.getPaddingRight()!=safe.right || view.getPaddingBottom()!=safe.bottom){
+                view.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+            }
+            // The WebView has already been physically resized; do not reapply.
+            return WindowInsetsCompat.CONSUMED;
         });
+        setContentView(safeRoot);
+        WindowInsetsControllerCompat bars=WindowCompat.getInsetsController(getWindow(),safeRoot);
+        bars.setAppearanceLightStatusBars(true);
+        bars.setAppearanceLightNavigationBars(true);
+        safeRoot.post(()->ViewCompat.requestApplyInsets(safeRoot));
         WebSettings settings=web.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(true);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);settings.setSupportMultipleWindows(false);

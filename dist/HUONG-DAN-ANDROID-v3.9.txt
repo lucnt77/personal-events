@@ -1,7 +1,7 @@
-SỔ SỰ KIỆN v3.9 — ANDROID SMART WIDGET EDITION
+SỔ SỰ KIỆN v3.9.1 — ANDROID SMART WIDGET EDITION
 
 1. TẠO FILE APK (GitHub Actions)
-- Giải nén SoSuKien-v3.9-source.zip vào repo GitHub hiện tại. Giữ thư mục .git.
+- Giải nén SoSuKien-v3.9.1-source.zip vào repo GitHub hiện tại. Giữ thư mục .git.
 - Giữ dist/, android/, scripts/, tests/, .github/workflows/ và package.json.
 - Nếu repo đã đặt SUPABASE_URL và SUPABASE_PUBLISHABLE_KEY trong Settings >
   Secrets and variables > Actions > Variables, giữ nguyên. Nếu không, cấu hình
@@ -11,7 +11,7 @@ SỔ SỰ KIỆN v3.9 — ANDROID SMART WIDGET EDITION
   git commit -m "Upgrade So Su Kien v3.9 Android widget"
   git push origin main
 - GitHub > Actions > Build Android APK > Run workflow > main > Run workflow.
-- Khi job thành công, mở job > Artifacts > SoSuKien-v3.9-Android.
+- Khi job thành công, mở job > Artifacts > SoSuKien-v3.9.1-Android.
   Tải ZIP artifact, giải nén app-debug.apk. Cài trên Android 8 trở lên.
 - Khi Android hỏi, cho phép cài ứng dụng không rõ nguồn gốc chỉ cho trình quản
   lý tệp bạn đang sử dụng, sau đó có thể tắt lại.
@@ -54,3 +54,15 @@ SỔ SỰ KIỆN v3.9 — ANDROID SMART WIDGET EDITION
 - Kiểm thử JavaScript và đối chiếu mã nguồn native đã chạy; APK cần được
   build và kiểm thử thực tế bằng GitHub Actions/Android Studio. Không đưa
   secret key, thông tin tài khoản hoặc keystore vào Git.
+
+4. HOTFIX v3.9.1 — KHU VỰC AN TOÀN TRÊN ANDROID
+- Giữ nguyên package vn.sosukien.mobile; versionCode tăng từ 390 lên 391.
+- Android Native sử dụng khung FrameLayout tính khoảng cách hệ thống động
+  cho status bar, navigation bar, camera cutout và vùng bàn phím.
+- Workflow có bước Setup Android SDK trước sdkmanager, không cần sửa tay.
+- Sau khi push source, tải artifact SoSuKien-v3.9.1-Android, cài đè APK cũ.
+  Nếu Android báo chữ ký không tương thích, cần kiểm tra dữ liệu đã đồng bộ
+  và sao lưu trước khi gỡ cài đặt (tránh mất dữ liệu cục bộ). Đăng nhập lại
+  đúng tài khoản Supabase sau khi cài mới.
+- Kiểm tra thực trên điện thoại: nút menu và thêm sự kiện, thanh dưới, xoay
+  ngang, bật bàn phím, chế độ cử chỉ hoặc ba nút điều hướng.

@@ -7,8 +7,8 @@ android {
         applicationId 'vn.sosukien.mobile'
         minSdk 26
         targetSdk 35
-        versionCode 390
-        versionName '3.9.0'
+        versionCode 391
+        versionName '3.9.1'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     sourceSets { main.assets.srcDir(webAssetsDir) }
