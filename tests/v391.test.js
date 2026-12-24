@@ -5,7 +5,7 @@ const root=new URL("../android/app/src/main/",import.meta.url);
 const activity=readFileSync(new URL("java/vn/sosukien/mobile/MainActivity.java",root),"utf8");
 test("safe area resizes actual WebView through parent including bars, cutout and keyboard",()=>{
  assert.match(activity,/WindowCompat\.setDecorFitsSystemWindows\(getWindow\(\),false\)/);
- assert.match(activity,/FrameLayout safeRoot=new FrameLayout/);
+ assert.match(activity,/safeRoot=new FrameLayout/);
  assert.match(activity,/safeRoot\.addView\(web,new FrameLayout\.LayoutParams/);
  assert.match(activity,/ViewCompat\.setOnApplyWindowInsetsListener\(safeRoot/);
  assert.match(activity,/WindowInsetsCompat\.Type\.systemBars\(\)[\s\S]+?WindowInsetsCompat\.Type\.displayCutout\(\)[\s\S]+?WindowInsetsCompat\.Type\.ime\(\)/);

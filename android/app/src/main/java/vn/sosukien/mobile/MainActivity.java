@@ -40,6 +40,45 @@ public final class MainActivity extends Activity {
     private static final String PAGE=ORIGIN+"/assets/index.html";
     private static final int PICK_FILE=41,SAVE_FILE=42,NOTIFY_PERMISSION=43;
     private WebView web;
+    private android.widget.FrameLayout safeRoot;
+    private android.widget.Button lockCover;
+    private boolean unlocked=false,authenticating=false;
+    private Runnable credentialSuccess;
+    private static final int LOCK_CREDENTIAL=44;
+    private boolean lockEnabled(){return getSharedPreferences("ssk_lock_v40",MODE_PRIVATE).getBoolean("enabled",false);}
+    private void showLock(){
+        unlocked=false;if(web==null)return;web.setVisibility(View.INVISIBLE);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        if(lockCover==null){lockCover=new android.widget.Button(this);lockCover.setText("Mở khóa Sổ Sự Kiện");lockCover.setAllCaps(false);lockCover.setOnClickListener(v->authenticate(()->unlock()));safeRoot.addView(lockCover,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT,android.view.Gravity.CENTER));}
+        lockCover.setVisibility(View.VISIBLE);
+    }
+    private void unlock(){unlocked=true;if(lockCover!=null)lockCover.setVisibility(View.GONE);if(web!=null)web.setVisibility(View.VISIBLE);if(!lockEnabled())getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);}
+    private void deviceCredential(Runnable success){
+        android.app.KeyguardManager km=getSystemService(android.app.KeyguardManager.class);
+        Intent intent=km.createConfirmDeviceCredentialIntent("Sổ Sự Kiện","Xác thực chủ thiết bị");
+        if(intent==null){authenticating=false;toast("Cần đặt khóa màn hình thiết bị.");return;}
+        credentialSuccess=success;authenticating=true;startActivityForResult(intent,LOCK_CREDENTIAL);
+    }
+    private void authenticate(Runnable success){
+        if(authenticating)return;
+        android.app.KeyguardManager km=getSystemService(android.app.KeyguardManager.class);
+        if(!km.isDeviceSecure()){toast("Hãy cài PIN/mật khẩu màn hình trước.");return;}
+        if(Build.VERSION.SDK_INT>=28){
+            authenticating=true;
+            try{new android.hardware.biometrics.BiometricPrompt.Builder(this).setTitle("Mở khóa Sổ Sự Kiện").setSubtitle("Xác thực sinh trắc học").setNegativeButton("Dùng mã khóa",getMainExecutor(),(d,w)->{authenticating=false;deviceCredential(success);}).build()
+              .authenticate(new android.os.CancellationSignal(),getMainExecutor(),new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
+                @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result){authenticating=false;success.run();}
+                @Override public void onAuthenticationError(int code,CharSequence error){authenticating=false;if(code==android.hardware.biometrics.BiometricPrompt.BIOMETRIC_ERROR_NO_BIOMETRICS||code==android.hardware.biometrics.BiometricPrompt.BIOMETRIC_ERROR_HW_NOT_PRESENT||code==android.hardware.biometrics.BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT||code==android.hardware.biometrics.BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT_PERMANENT)deviceCredential(success);}
+              });}catch(Exception ex){authenticating=false;deviceCredential(success);}
+        }else deviceCredential(success);
+    }
+    private void biometricSettings(){
+        boolean enabled=lockEnabled();new AlertDialog.Builder(this).setTitle("Khóa ứng dụng").setMessage(enabled?"Khóa đang bật. Tắt sau khi xác thực?":"Bật khóa ứng dụng khi mở lại? Dùng vân tay hoặc mã khóa màn hình.").setNegativeButton("Hủy",null).setPositiveButton(enabled?"Tắt":"Bật",(d,w)->authenticate(()->{getSharedPreferences("ssk_lock_v40",MODE_PRIVATE).edit().putBoolean("enabled",!enabled).commit();unlock();if(!enabled)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);toast(enabled?"Đã tắt khóa ứng dụng":"Đã bật khóa ứng dụng");})).show();
+    }
+    private void reminderSettings(){
+        boolean enabled=ReminderStore.enabled(this);
+        new AlertDialog.Builder(this).setTitle("Thông báo nền").setMessage(enabled?"Đang bật. Tắt thông báo nền v4.0?":"Bật thông báo theo các mốc đã đặt kể cả khi không mở app? Android có thể giao trễ.").setNegativeButton("Hủy",null).setPositiveButton(enabled?"Tắt":"Bật",(d,w)->{ReminderStore.enabled(this,!enabled);ReminderJob.configure(this);if(!enabled&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFY_PERMISSION);toast(enabled?"Đã tắt":"Đã bật thông báo nền");}).show();
+    }
     private AppUpdater updater;
     private ValueCallback<Uri[]> picker;
     private Uri photoUri;
@@ -58,7 +97,7 @@ public final class MainActivity extends Activity {
         // parent container, not WebView padding (HTML can ignore that padding).
         WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        FrameLayout safeRoot=new FrameLayout(this);
+        safeRoot=new FrameLayout(this);
         safeRoot.setBackgroundColor(0xfff7f8f5);
         safeRoot.setClipToPadding(true);
         web=new WebView(this);
@@ -122,7 +161,7 @@ public final class MainActivity extends Activity {
             });
         }else toast("Cập nhật Android System WebView để sử dụng widget.");
         updater=new AppUpdater(this);
-        String initial=nextRoute; nextRoute="";web.loadUrl(PAGE+(initial.isEmpty()?"":"#"+initial));
+        String initial=nextRoute; nextRoute="";web.loadUrl(PAGE+(initial.isEmpty()?"":"#"+initial));if(lockEnabled())showLock();else unlock();
     }
     private void dispatchRoute(){
         if(!loaded||!safeRoute(nextRoute))return;
@@ -130,7 +169,8 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("if(window.SSKWidgetRoute)window.SSKWidgetRoute("+JSONObject.quote(route)+")",null);
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);String route=intent.getStringExtra("route");if(safeRoute(route)){nextRoute=route;dispatchRoute();}}
-    @Override protected void onResume(){super.onResume();if(web!=null&&loaded)web.evaluateJavascript("if(window.SSKWidgetResume)window.SSKWidgetResume()",null);if(updater!=null)updater.resume();}
+    @Override protected void onStop(){super.onStop();if(lockEnabled()&&!authenticating)showLock();}
+    @Override protected void onResume(){super.onResume();if(lockEnabled()&&!unlocked&&!authenticating)authenticate(()->unlock());if(web!=null&&loaded)web.evaluateJavascript("if(window.SSKWidgetResume)window.SSKWidgetResume()",null);if(updater!=null)updater.resume();}
     private void handleAuth(JSONObject m,JavaScriptReplyProxy reply)throws Exception{
         String id=m.optString("id");if(!id.matches("auth-[0-9]+-[0-9]+"))return;
         JSONObject answer=new JSONObject().put("channel","ssk-auth").put("id",id);
@@ -147,7 +187,11 @@ public final class MainActivity extends Activity {
     }
     private void handle(JSONObject m){
         String type=m.optString("type");
-        if(type.equals("configure")){WidgetStore.configure(this,m);ReminderJob.configure(this);BaseWidget.refreshAll(this);}
+        if(type.equals("biometric-settings")){if(unlocked)biometricSettings();}
+        else if(type.equals("reminder-settings"))reminderSettings();
+        else if(type.equals("reminder-schedule")){ReminderStore.save(this,m);ReminderJob.configure(this);}
+        else if(type.equals("reminder-clear")){ReminderStore.clear(this);ReminderJob.configure(this);}
+        else if(type.equals("configure")){WidgetStore.configure(this,m);ReminderJob.configure(this);BaseWidget.refreshAll(this);}
         else if(type.equals("events")||type.equals("vehicles")){if(WidgetStore.save(this,type,m))BaseWidget.refreshAll(this);}
         else if(type.equals("clear")){WidgetStore.clear(this);ReminderJob.configure(this);BaseWidget.refreshAll(this);}
         else if(type.equals("cancelReminders"))ReminderJob.configure(this);
@@ -194,6 +238,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==LOCK_CREDENTIAL){authenticating=false;Runnable work=credentialSuccess;credentialSuccess=null;if(result==RESULT_OK&&work!=null)work.run();return;}
         if(request==PICK_FILE&&picker!=null){
             Uri[] picked=null;
             if(result==RESULT_OK){
@@ -221,6 +266,7 @@ public final class MainActivity extends Activity {
         exitConfirmation.setCanceledOnTouchOutside(true);
     }
     @Override public void onBackPressed(){
+        if(lockEnabled()&&!unlocked){confirmExit();return;}
         if(checkingBack||exitConfirmation!=null||isFinishing())return;
         if(web==null||!loaded){confirmExit();return;}
         checkingBack=true;

@@ -14,7 +14,7 @@
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar">
-  <a class="brand" href="#home"><img class="brand-icon app-logo" src="icons/icon-192.png" alt=""><div><strong>Sổ Sự Kiện</strong><small>Không gian cá nhân · v3.11.0</small></div></a>
+  <a class="brand" href="#home"><img class="brand-icon app-logo" src="icons/icon-192.png" alt=""><div><strong>Sổ Sự Kiện</strong><small>Không gian cá nhân · v4.0.0</small></div></a>
   <nav aria-label="Điều hướng">
     <div class="nav-caption">KHÔNG GIAN</div>
     <button class="nav-item active" data-view="home"><span class="ico">⌂</span>Tổng quan</button>
@@ -22,6 +22,11 @@
     <button class="nav-item" data-view="weddings"><span class="ico">♡</span>Sổ đám cưới</button>
     <button class="nav-item" data-view="vault"><span class="ico">⚿</span>Mật khẩu cá nhân</button>
     <button class="nav-item" data-view="vehicles"><span class="ico">⚙</span>Bảo dưỡng xe</button>
+    <button class="nav-item" data-view="assets"><span class="ico">◇</span>Tài sản &amp; bảo hành</button>
+    <button class="nav-item" data-view="debts"><span class="ico">₫</span>Sổ công nợ</button>
+    <button class="nav-item" data-view="expenses"><span class="ico">◴</span>Chi phí định kỳ</button>
+    <button class="nav-item" data-view="shops"><span class="ico">⌂</span>Cửa hàng sửa chữa</button>
+    <button class="nav-item" data-view="trash"><span class="ico">♜</span>Thùng rác</button>
     <div class="nav-caption second">DANH MỤC</div>
     <div id="categoryNav"></div>
   </nav>
@@ -66,7 +71,7 @@
 <div class="field"><label for="time">Giờ</label><input id="time" name="time" type="time"></div>
 <div class="field" data-general><label for="category">Danh mục</label><select id="category" name="category"></select></div>
 <div class="field" data-general><label for="repeat">Lặp lại</label><select id="repeat" name="recurrence"><option value="none">Không lặp</option><option value="daily">Mỗi ngày</option><option value="monthly">Mỗi tháng</option><option value="yearly">Mỗi năm</option></select></div>
-<div class="field form-full" data-general><label for="reminderDays">Nhắc trước (số ngày)</label><input id="reminderDays" name="reminder_days" type="number" min="0" max="365" step="1" placeholder="Ví dụ: 7"><small class="more-info">Để trống: không nhắc. 0: nhắc vào ngày bắt đầu.</small></div>
+<div class="field form-full" id="v4ReminderFields" data-general hidden><label for="reminderOffsets">Nhắc trước (nhiều mốc, ngày)</label><div class="fields"><input id="reminderOffsets" name="reminder_offsets" placeholder="7, 3, 1, 0" maxlength="60"><input id="reminderTime" aria-label="Giờ nhắc" name="reminder_time" type="time" value="08:00"></div><small class="more-info">0 = ngày bắt đầu · giờ Việt Nam</small></div><div class="field form-full" data-general><label for="reminderDays">Nhắc trước (số ngày)</label><input id="reminderDays" name="reminder_days" type="number" min="0" max="365" step="1" placeholder="Ví dụ: 7"><small class="more-info">Để trống: không nhắc. 0: nhắc vào ngày bắt đầu.</small></div>
 <div class="field form-full" data-general><label for="location">Địa điểm</label><input id="location" name="location" maxlength="160" placeholder="Thêm địa điểm"></div>
 <div id="weddingFields" hidden>
 <div class="field"><label for="relation">Nhóm quan hệ</label><select id="relation" name="wedding_relation"><option value="friend">Bạn bè</option><option value="colleague">Đồng nghiệp</option><option value="family">Gia đình</option><option value="other">Khác</option></select></div>

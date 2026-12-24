@@ -88,10 +88,10 @@ test("outside tap dismisses only top dialog; inside click or drag-out does not",
 test("wiring connects sort, deletion, dashboard preferences, and root Android back confirmation",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const v=read("dist/vehicles.js"),app=read("dist/app.js"),html=read("dist/index.html");
- assert.match(v,/historySort/);assert.match(v,/partHistorySort/);assert.match(v,/deleteRepair\(old,index\)/);assert.match(v,/cloud\.tableDelete\(PT,old.id,old.revision\)/);assert.match(v,/await persist\(PT,payload,old\)/);
+ assert.match(v,/historySort/);assert.match(v,/partHistorySort/);assert.match(v,/deleteRepair\(old,index\)/);assert.match(v,/cloud\.tableDelete\(PT,old.id,old.revision\)/);assert.match(v,/await persist\(PT,payload,old,true\)/);
  assert.match(app,/installDialogDismiss\(\)/);assert.match(app,/weddingElapsed\(d,today\(\)\)/);assert.match(app,/writeDashboard\(localStorage/);assert.match(html,/id="dashboardDialog"/);
  const native=read("android/app/src/main/java/vn/sosukien/mobile/MainActivity.java");
  assert.match(native,/window\.SSKHandleBack/);assert.match(native,/setPositiveButton\("Đóng ứng dụng",\(d,i\)->finish\(\)\)/);assert.match(native,/if\(!"true"\.equals\(value\)\)confirmExit\(\)/);
  assert.match(read("android/app/src/main/AndroidManifest.xml"),/enableOnBackInvokedCallback="false"/);
- assert.match(read("android/app/build.gradle"),/versionCode 3110/);
+ assert.match(read("android/app/build.gradle"),/versionCode 4000/);
 });

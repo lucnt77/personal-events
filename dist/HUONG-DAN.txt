@@ -1,3 +1,6 @@
+SỔ SỰ KIỆN v4.0.0
+Nâng cấp: ưu tiên HUONG-DAN-ANDROID-v4.0.txt; chạy migration-v4.0.sql trước khi bật tính năng mới.
+
 SỔ SỰ KIỆN v3.11.0 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
 
 NÂNG CẤP (KHÔNG XÓA DATABASE)

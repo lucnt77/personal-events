@@ -1,10 +1,16 @@
-# Sổ Sự Kiện v3.11.0 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
+# Sổ Sự Kiện v4.0.0 — Personal Life Hub
+
+**Nâng cấp v3.11 → v4.0:** Chạy [migration-v4.0.sql](supabase/migration-v4.0.sql) một lần trên project đang dùng. Giữ GitHub Secrets, khóa ký, package và feed OTA hiện tại. [Hướng dẫn v4.0](dist/HUONG-DAN-ANDROID-v4.0.txt).
+
+15 hạng mục: dự đoán bảo dưỡng, batch phụ tùng, thống kê chi phí, notification nền Android, thùng rác, backup ZIP, offline queue, dashboard kéo thả + sync, cửa hàng, multi-reminder, sinh trắc học, tài sản/bảo hành, công nợ và chi phí định kỳ. Hạn chế và các bước nghiệm thu trong hướng dẫn.
+
+Các mục bên dưới là lịch sử/hướng dẫn phiên bản trước; ưu tiên hướng dẫn v4.0 khi nâng cấp.
 Ứng dụng HTML/CSS/JavaScript thuần, Supabase Auth/Postgres/Storage, GitHub Pages.
 
 ## Nâng cấp v1.1/v2.0/v3.0 (giữ nguyên dữ liệu)
 1. Sao lưu JSON thông tin sự kiện và sao lưu cơ sở dữ liệu nếu có.
 2. Trong project Supabase hiện tại, mở SQL Editor > New query. Chạy toàn bộ `supabase/migration-v3.1.sql` (hoặc tải migration-v3.1.sql từ giao diện). Không xóa bảng, không tạo project mới. Ngày, lịch lặp, ảnh thiệp và tiền mừng hiện có được giữ nguyên (migration v2 được chạy lại an toàn, rồi thêm v3). Các trường mới có giá trị mặc định/null.
-3. Giải nén ZIP v3.11, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
+3. Giải nén ZIP v4.0, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
 4. Commit, push main:
    ```bash
    git add .

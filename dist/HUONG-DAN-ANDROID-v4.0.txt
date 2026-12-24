@@ -1,0 +1,68 @@
+SỔ SỰ KIỆN v4.0.0 — NÂNG CẤP TỪ v3.11.0
+versionCode 4000 | applicationId vn.sosukien.mobile | Java 17
+
+A. SUPABASE (chạy một lần, trước khi dùng các tính năng v4)
+1. Sao lưu dự án/dữ liệu hiện có. Không xóa bảng hoặc tạo project mới.
+2. Supabase Dashboard > đúng project > SQL Editor > New query.
+3. Mở migration-v4.0.sql, sao chép toàn bộ và Run.
+   SQL chỉ bổ sung cột, bảng, RLS và RPC; giữ nguyên các bản ghi cũ.
+   Với dự án mới, dùng schema.sql đầy đủ. Với dự án cũ trước v3.11,
+   cần chạy các migration cũ tương ứng trước.
+4. Mở ứng dụng > Cài đặt > Đồng bộ ngay.
+   Các menu mới hoạt động khi migration đã được chạy thành công.
+
+B. GITHUB VÀ OTA
+1. Giải nén SoSuKien-v4.0-source.zip vào repository GitHub hiện tại.
+   GIỮ .git, GitHub Secrets SSK_KEYSTORE_B64 và SSK_KEYSTORE_PASSWORD,
+   Variables SUPABASE_URL và SUPABASE_PUBLISHABLE_KEY.
+   Không tái tạo khóa ký; xóa ZIP source cũ trong dist.
+2. git add .
+   git commit -m "feat: So Su Kien v4.0.0 personal hub"
+   git push origin main
+3. GitHub Actions > Deploy GitHub Pages. Đợi workflow xanh.
+   Nếu đã có khóa ký, workflow build APK release, xác minh chữ ký,
+   cập nhật dist/updates/latest.json và SoSuKien.apk.
+   Có thể kiểm tra versionName 4.0.0, versionCode 4000 trong feed.
+4. Mở app v3.11 đang cài > Cài đặt > Kiểm tra cập nhật.
+   Bấm cập nhật và xác nhận cài đè tại Android. Không gỡ app.
+   Nếu cập nhật báo chữ ký khác, DỪNG, kiểm tra khóa ký đã dùng v3.11.
+5. Sau cập nhật, vào Cài đặt > Đồng bộ ngay. Kiểm tra dữ liệu cũ.
+
+C. CHỨC NĂNG V4
+- Bảo dưỡng: dự đoán ngày dựa trên km/ngày từ các lần sửa có dữ liệu
+  đủ và hợp lý; không phải khuyến cáo kỹ thuật, chu kỳ cũ không đổi.
+  Ghi nhiều phụ tùng (tối đa 30 dòng) dùng chung xe/ngày/km/cửa hàng;
+  chu kỳ và giá cũ tự đề xuất. Batch lưu hàng đợi cục bộ một lần,
+  đồng bộ tuần tự, dừng khi xung đột (không phải giao dịch DB toàn batch).
+- Chi phí: 12 tháng, lọc theo xe; giá chưa nhập được đếm riêng.
+- Cửa hàng: thêm địa chỉ, điện thoại, Maps; chọn tên khi ghi sửa.
+- Dashboard: kéo thả hoặc dùng mũi tên, tick hiển thị; đồng bộ tài khoản.
+- Nhắc: nhập 7,3,1,0 và giờ Việt Nam; Android: Cài đặt > Bật thông báo
+  nền và cấp quyền. Lịch 90 ngày/3000 mốc trên thiết bị, cập nhật khi
+  mở/đồng bộ; Android JobScheduler có thể trễ do tiết kiệm pin/force stop.
+- Vân tay: Cài đặt > Thiết lập khóa ứng dụng. Android 28+ sinh trắc học,
+  Android cũ hoặc trường hợp không có vân tay dùng mã khóa màn hình.
+  Kho mật khẩu vẫn dùng master password. Khóa app không mã hóa thêm
+  toàn bộ bộ nhớ WebView và khi bật hạn chế chụp màn hình.
+- Offline: đăng nhập và đồng bộ đủ một lần; tạo/sửa/xóa sự kiện (không
+  ảnh), xe, phụ tùng, module mới, dashboard. Tự đồng bộ khi app mở/có mạng.
+  Xung đột dừng queue; không tự ghi đè. Xem trong Cài đặt, thử lại hoặc
+  chỉ bỏ thay đổi chờ khi đã kiểm tra/ghi lại. Ảnh/AI/kho mật khẩu cần mạng.
+  Web: shell được cache, cần phiên đăng nhập còn có thể khôi phục.
+- Thùng rác: khôi phục sự kiện, xe, phụ tùng, lịch sử lần thay, mật khẩu
+  đã mã hóa, bản ghi hub. Lịch sử lần thay chỉ khôi phục nếu revision
+  chưa thay đổi sau xóa; phải khôi phục xe trước phụ tùng của xe đã xóa.
+  Thiệp cưới được giữ khi xóa sự kiện.
+- ZIP: Cài đặt > Sao lưu toàn bộ ZIP khi online. Gồm JSON các bảng,
+  ảnh thiệp đang được tham chiếu và ảnh trong thùng rác, dữ liệu vault
+  đã mã hóa cùng profile và cài đặt dashboard; không chứa thông tin đăng
+  nhập, master password, khóa ký. ZIP không mã hóa toàn bộ, giữ riêng.
+  Android file <=16 MB; dùng website PC nếu lớn hơn. Không có nút nhập
+  toàn bộ ZIP tự động (dùng làm bản lưu/khôi phục thủ công có kiểm soát).
+- Tài sản/bảo hành, công nợ (gốc/đã thanh toán/còn lại), chi phí định kỳ
+  (tuần/tháng/quý/năm, ghi đã trả và tăng kỳ) là module riêng trong menu.
+
+D. KIỂM THỬ
+Node.js npm test; kiểm thử hồi quy và các test v4 với server mô phỏng.
+Chạy SQL trên dự án của bạn và build APK bằng GitHub Actions để kiểm tra
+tích hợp thực tế. Kiểm tra notification, vân tay, OTA trên điện thoại.

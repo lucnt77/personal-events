@@ -1,12 +1,7 @@
-// Installable app worker. Network-only: no Supabase responses, passwords,
-// sessions, invitation images or private app pages are stored in CacheStorage.
-self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
-self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
-self.addEventListener("fetch",event=>{
- if(event.request.method!=="GET"||event.request.mode!=="navigate"||!event.request.url.startsWith(self.registration.scope))return;
- event.respondWith(fetch(event.request).catch(()=>new Response(
-  '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sổ Sự Kiện</title><body style="margin:32px;font-family:system-ui;color:#185c4a"><h1>Chưa có kết nối</h1><p>Sổ Sự Kiện cần Internet để mở và đồng bộ dữ liệu. Kết nối lại rồi tải lại trang.</p><p><a href="./">Thử lại</a></p></body></html>',
-  {status:503,headers:{"Content-Type":"text/html;charset=utf-8","Cache-Control":"no-store"}}
- )));
-});
+const CACHE="ssk-shell-v4.0.0";
+const ASSETS=["./","./index.html","./style.css","./app.js","./cloud.js","./core.js","./lunar.js","./dashboard-core.js","./widget-core.js","./widget-bridge.js","./native-auth.js","./ui-dialog.js","./vault.js","./vault-crypto.js","./vehicles.js","./maintenance-core.js","./maintenance-excel.js","./xlsx-lite.js","./invitation-ai.js","./invitation-ocr.js","./invitation-parser.js","./supabase-config.js","./sync-v4.js","./hub-v4.js","./vehicle-v4.js","./reminders-v4.js","./manifest.webmanifest","./icons/icon-192.png","./icons/icon-512.png"];
+const urlSet=new Set(ASSETS.map(p=>new URL(p,self.registration.scope).href));
+self.addEventListener("install",event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS);await self.skipWaiting()})()));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith("ssk-shell-")&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
+self.addEventListener("fetch",event=>{if(event.request.method!=="GET"||!urlSet.has(event.request.url))return;event.respondWith((async()=>{try{const res=await fetch(event.request);if(res.ok)return res}catch{}const cached=await caches.match(event.request.url,{cacheName:CACHE});return cached||new Response("Chưa có kết nối",{status:503})})())});
 self.addEventListener("notificationclick",event=>{event.notification.close();event.waitUntil((async()=>{const url=new URL("./#calendar",self.registration.scope).href;for(const client of await self.clients.matchAll({type:"window",includeUncontrolled:true})){if(client.url.startsWith(self.registration.scope)){await client.focus();await client.navigate(url);return}}await self.clients.openWindow(url)})())});

@@ -29,7 +29,7 @@ export function planWithPrice(data,today,vehicle,old=null){
 export function replacementWithPrice(plan,date,km,price,today,vehicle,notes=""){
  const previous=previousRepairs(plan),oldPrice=latestPrice(plan),update=replacement({...plan,history:previous},date,km,today,vehicle);
  // Keep the exact price of the previous repair; unknown remains null.
- update.history[update.history.length-1].price=oldPrice;
+ update.history[update.history.length-1].price=oldPrice;const prior=logRows(plan).findLast(r=>isCurrent(r,plan));if(prior?.shop)update.history[update.history.length-1].shop=prior.shop;if(prior?.batch_id)update.history[update.history.length-1].batch_id=prior.batch_id;
  if(str(plan.notes))update.history[update.history.length-1].notes=str(plan.notes);
  const detail=str(notes);if(detail.length>2000)throw Error("Ghi chú quá dài.");
  return {...update,notes:detail,history:attachCurrent(update.history,update.last_date,update.last_km,price)}
@@ -82,7 +82,7 @@ export function editRepair(plan,index,data,today,vehicle){
  if(notes.length>2000)throw Error("Ghi chú quá dài.");
  if(km>Number(vehicle.odometer))throw Error("Số km lúc thay lớn hơn công-tơ-mét xe.");
  if(ledger.length>500)throw Error("Lịch sử vượt giới hạn 500 bản ghi. Không lưu để tránh mất dữ liệu.");
- ledger[index]={...ledger[index],date,km,price,notes};
+ ledger[index]={...ledger[index],date,km,price,notes,...(Object.hasOwn(data,"shop")?{shop:str(data.shop)}:{})};
  return rebuildRepairLedger(ledger);
 }
 // Return null only when no repairs remain. The caller must explicitly confirm
