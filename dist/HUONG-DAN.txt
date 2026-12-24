@@ -1,9 +1,9 @@
-SỔ SỰ KIỆN v3.9.1 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
+SỔ SỰ KIỆN v3.10.0 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
 
 NÂNG CẤP (KHÔNG XÓA DATABASE)
 1. Supabase project hiện tại > SQL Editor > New query: chạy toàn bộ migration-v3.1.sql.
    Tệp tương thích v1.1/v2.0/v3.0. Nếu project mới, chạy schema.sql.
-2. Giải nén SoSuKien-v3.9.1-source.zip, chép đè vào repo GitHub hiện có,
+2. Giải nén SoSuKien-v3.10-source.zip, chép đè vào repo GitHub hiện có,
    giữ .git và chép cả .github/workflows, dist, supabase, scripts, tests.
    Xóa ZIP mã nguồn phiên bản cũ khỏi dist.
 3. git add .
@@ -63,3 +63,6 @@ Lịch trình thay thế hiển thị tên phụ tùng, ngày thay gần nhất 
 
 ## v3.9 — Android Smart Widget Edition
 Xem HUONG-DAN-ANDROID-v3.9.txt để build APK bằng GitHub Actions và thiết lập bốn widget. Không cần migration SQL mới.
+
+## v3.10.0 — Android ghi nhớ phiên và cập nhật online
+Xem HUONG-DAN-ANDROID-v3.10.txt. Thiết lập khóa ký cố định một lần; giữ nguyên Supabase, không thêm SQL.

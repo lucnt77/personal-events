@@ -1,15 +1,9 @@
 name: Build Android APK
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'android/**'
-      - 'dist/**'
-      - '.github/workflows/android.yml'
-      - 'scripts/configure-supabase.mjs'
 permissions:
   contents: read
+  pages: read
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -29,6 +23,21 @@ jobs:
         run: node scripts/configure-supabase.mjs
       - name: Test JavaScript
         run: npm test
+      - name: Prepare stable signing key
+        id: signing
+        env:
+          SSK_KEYSTORE_B64: ${{ secrets.SSK_KEYSTORE_B64 }}
+          SSK_KEYSTORE_PASSWORD: ${{ secrets.SSK_KEYSTORE_PASSWORD }}
+        run: bash scripts/prepare-signing.sh
+      - name: Configure Pages
+        if: steps.signing.outputs.enabled == 'true'
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Configure online updates
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          SSK_UPDATE_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: node scripts/prepare-update.mjs configure
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
       - name: Install Android SDK components
@@ -38,11 +47,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build APK
-        run: gradle -p android :app:assembleDebug --no-daemon
-      - name: Upload APK
+      - name: Build signed APK
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          SSK_KEYSTORE_PASSWORD: ${{ secrets.SSK_KEYSTORE_PASSWORD }}
+        run: gradle -p android :app:assembleRelease --no-daemon
+      - name: Upload signed APK
+        if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: SoSuKien-v3.9.1-Android
+          name: SoSuKien-Android-Signed
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+      - name: Build APK (debug only, no online updates)
+        if: steps.signing.outputs.enabled != 'true'
+        run: gradle -p android :app:assembleDebug --no-daemon
+      - name: Upload debug APK
+        if: steps.signing.outputs.enabled != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoSuKien-Android-Debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Remove signing file
+        if: always()
+        run: if [[ -n "${SSK_SIGNING_FILE:-}" ]]; then rm -f "$SSK_SIGNING_FILE"; fi

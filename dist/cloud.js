@@ -1,3 +1,4 @@
+import {nativeSessionPersistence} from "./native-auth.js";
 import {DEFAULT_SUPABASE} from "./supabase-config.js";
 const CONFIG_KEY="so-su-kien.supabase.v1",SESSION_KEY="so-su-kien.session.v1";
 const safeParse=(s,fallback)=>{try{return JSON.parse(s)||fallback}catch{return fallback}};
@@ -11,23 +12,45 @@ export function validateConfig(url,key){
  return {url:parsed.origin,key};
 }
 export class Cloud {
- constructor({defaultConfig=DEFAULT_SUPABASE,local=globalThis.localStorage,session=globalThis.sessionStorage}={}){
-  this.localStore=local;this.sessionStore=session;
+ constructor({defaultConfig=DEFAULT_SUPABASE,local=globalThis.localStorage,session=globalThis.sessionStorage,persistence=nativeSessionPersistence()}={}){
+  this.localStore=local;this.sessionStore=session;this.persistence=persistence;this.sessionEpoch=0;this.nativeQueue=Promise.resolve();
   // Deployment config is authoritative. Old per-device settings can never redirect it.
   this.defaultConfig=defaultConfig?validateConfig(defaultConfig.url,defaultConfig.key):null;
   const stored=safeParse(local.getItem(CONFIG_KEY),null);
   let legacy=null;try{if(stored)legacy=validateConfig(stored.url,stored.key)}catch{}
   this.config=this.defaultConfig||legacy;
   this.session=safeParse(session.getItem(SESSION_KEY),null);
-  if(this.session&&(this.session.url!==this.config?.url||!this.session.access_token||!this.session.refresh_token||!this.session.user?.id)) this.clearSession();
+  if(this.session&&!this.validSession(this.session)){this.session=null;this.sessionStore.removeItem(SESSION_KEY)}
   this.refreshing=null;this.rangeReady=false;
  }
  get managed(){return Boolean(this.defaultConfig)}
  setConfig(url,key){if(this.managed)throw new Error("Kết nối do quản trị viên cấu hình.");const config=validateConfig(url,key);if(this.config?.url!==config.url||this.config?.key!==config.key)this.clearSession();this.localStore.setItem(CONFIG_KEY,JSON.stringify(config));this.config=config}
  clearConfig(){if(this.managed)throw new Error("Kết nối mặc định không thể thay đổi trên thiết bị.");this.clearSession();this.localStore.removeItem(CONFIG_KEY);this.config=null}
  get user(){return this.session?.user||null}
- clearSession(){this.session=null;this.sessionStore.removeItem(SESSION_KEY)}
- setSession(s){if(!s.access_token||!s.refresh_token||!s.user?.id)throw new Error("Phiên đăng nhập không hợp lệ.");this.session={url:this.config.url,access_token:s.access_token,refresh_token:s.refresh_token,user:{id:s.user.id,email:s.user.email},expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600)};this.sessionStore.setItem(SESSION_KEY,JSON.stringify(this.session))}
+ validSession(s){return !!(s&&s.url===this.config?.url&&typeof s.access_token==="string"&&s.access_token&&typeof s.refresh_token==="string"&&s.refresh_token&&s.user?.id&&Number.isFinite(Number(s.expires_at)))}
+ queueNative(work){const next=this.nativeQueue.catch(()=>{}).then(work);this.nativeQueue=next;return next}
+ async restoreSession(){
+  if(!this.persistence)return this.session;
+  const epoch=this.sessionEpoch;
+  const saved=await this.queueNative(()=>this.persistence.read());
+  if(epoch!==this.sessionEpoch)return this.session;
+  if(saved){if(this.validSession(saved)){this.session=saved;this.sessionStore.removeItem(SESSION_KEY)}else await this.clearSession()}
+  else if(this.validSession(this.session)){await this.queueNative(()=>this.persistence.write(this.session));this.sessionStore.removeItem(SESSION_KEY)}
+  return this.session;
+ }
+ clearSession(){
+  this.session=null;this.sessionEpoch++;this.sessionStore.removeItem(SESSION_KEY);
+  const task=this.persistence?this.queueNative(()=>this.persistence.clear()):Promise.resolve();
+  // Synchronous config-change callers still cannot leave unhandled rejections.
+  task.catch(()=>{});return task;
+ }
+ async setSession(s){
+  if(!s.access_token||!s.refresh_token||!s.user?.id)throw new Error("Phiên đăng nhập không hợp lệ.");
+  const next={url:this.config.url,access_token:s.access_token,refresh_token:s.refresh_token,user:{id:s.user.id,email:s.user.email},expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600)};
+  this.session=next;
+  if(this.persistence){await this.queueNative(()=>this.persistence.write(next));this.sessionStore.removeItem(SESSION_KEY)}
+  else this.sessionStore.setItem(SESSION_KEY,JSON.stringify(next));
+ }
  async request(path,{method="GET",body,auth=false,headers={},retried=false}={}){
   if(!this.config)throw new Error("Chưa cấu hình Supabase.");
   if(auth)await this.ensureSession();
@@ -37,16 +60,27 @@ export class Cloud {
   let data=null;try{data=await response.json()}catch{}
   if(!response.ok){
    if(auth&&response.status===401&&!retried){await this.refresh();return this.request(path,{method,body,auth,headers,retried:true})}
-   throw new Error(data?.msg||data?.message||data?.error_description||data?.error||"Supabase lỗi HTTP "+response.status);
+   const err=new Error(data?.msg||data?.message||data?.error_description||data?.error||"Supabase lỗi HTTP "+response.status);err.status=response.status;err.code=data?.error_code||data?.code||"";throw err;
   }return data;
  }
  async ensureSession(){if(!this.session)throw new Error("Vui lòng đăng nhập.");if(this.session.expires_at<Math.floor(Date.now()/1000)+30)await this.refresh()}
  async refresh(){if(this.refreshing)return this.refreshing;if(!this.session)throw new Error("Phiên đã hết hạn. Vui lòng đăng nhập.");
-  this.refreshing=(async()=>{const data=await this.request("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token:this.session.refresh_token}});this.setSession(data)})().finally(()=>{this.refreshing=null});
+  const original=this.session,epoch=this.sessionEpoch;
+  this.refreshing=(async()=>{
+   try{
+    const data=await this.request("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token:original.refresh_token}});
+    if(epoch!==this.sessionEpoch||this.session!==original)throw Error("Phiên đăng nhập đã thay đổi.");
+    await this.setSession(data);
+   }catch(e){
+    const revoked=[400,401,403].includes(e.status)&&(/^(refresh_token_not_found|refresh_token_already_used|session_not_found|session_expired|invalid_grant|user_not_found)$/.test(e.code)||/invalid refresh token|refresh token.*(not found|already used|expired|invalid)|session.*(not found|expired)/i.test(e.message));
+    if(revoked&&epoch===this.sessionEpoch){await this.clearSession();throw Error("Phiên đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.")}
+    throw e;
+   }
+  })().finally(()=>{this.refreshing=null});
   return this.refreshing}
- async signIn(email,password){const data=await this.request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}});this.setSession(data)}
- async signUp(email,password){const data=await this.request("/auth/v1/signup",{method:"POST",body:{email,password}});if(data?.access_token){this.setSession(data);return true}return false}
- async logout(){try{if(this.session)await this.request("/auth/v1/logout",{method:"POST",auth:true})}finally{this.clearSession()}}
+ async signIn(email,password){const data=await this.request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}});await this.setSession(data)}
+ async signUp(email,password){const data=await this.request("/auth/v1/signup",{method:"POST",body:{email,password}});if(data?.access_token){await this.setSession(data);return true}return false}
+ async logout(){try{if(this.session)await this.request("/auth/v1/logout?scope=local",{method:"POST",auth:true})}finally{await this.clearSession()}}
  async list(){const all=[];for(let offset=0;;offset+=500){const rows=await this.request("/rest/v1/personal_events?select=*&order=id&limit=500&offset="+offset,{auth:true});if(!Array.isArray(rows))throw new Error("Không thể đọc bảng personal_events.");all.push(...rows);if(rows.length<500)return all}}
  async checkSchema(){try{await this.request("/rest/v1/personal_events?select=calendar_type,lunar_year,lunar_month,lunar_day,lunar_leap,wedding_relation,gift_amount,map_url,invitation_path,reminder_days,wedding_attended&limit=1",{auth:true});return true}catch(e){if(/column|schema cache/i.test(e.message))return false;throw e}}
  async checkRangeSchema(){try{await this.request("/rest/v1/personal_events?select=event_end_date&limit=1",{auth:true});this.rangeReady=true;return true}catch(e){this.rangeReady=false;if(/column|schema cache/i.test(e.message))return false;throw e}}

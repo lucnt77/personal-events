@@ -20,6 +20,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v6
       - name: Configure Pages
+        id: pages
         uses: actions/configure-pages@v5
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -33,12 +34,58 @@ jobs:
         run: node scripts/configure-supabase.mjs
       - name: Test
         run: npm test
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare stable signing key
+        id: signing
+        env:
+          SSK_KEYSTORE_B64: ${{ secrets.SSK_KEYSTORE_B64 }}
+          SSK_KEYSTORE_PASSWORD: ${{ secrets.SSK_KEYSTORE_PASSWORD }}
+        run: bash scripts/prepare-signing.sh
+      - name: Setup Android SDK
+        if: steps.signing.outputs.enabled == 'true'
+        uses: android-actions/setup-android@v4
+      - name: Install SDK components
+        if: steps.signing.outputs.enabled == 'true'
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Configure online updates
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          SSK_UPDATE_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: node scripts/prepare-update.mjs configure
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.signing.outputs.enabled == 'true'
+        with:
+          gradle-version: '8.9'
+      - name: Build signed APK
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          SSK_KEYSTORE_PASSWORD: ${{ secrets.SSK_KEYSTORE_PASSWORD }}
+        run: gradle -p android :app:assembleRelease --no-daemon
+      - name: Verify signature and generate update feed
+        if: steps.signing.outputs.enabled == 'true'
+        run: |
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0/apksigner" verify android/app/build/outputs/apk/release/app-release.apk
+          node scripts/prepare-update.mjs publish
+      - name: Upload signed APK
+        if: steps.signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoSuKien-Android-Signed
+          path: dist/updates/SoSuKien.apk
+          if-no-files-found: error
+      - name: Remove signing file
+        if: always()
+        run: if [[ -n "${SSK_SIGNING_FILE:-}" ]]; then rm -f "$SSK_SIGNING_FILE"; fi
       - name: Package source download
         run: node scripts/package-source.mjs
       - name: Upload website
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
-      - name: Deploy website
+      - name: Deploy website and update feed
         id: deployment
         uses: actions/deploy-pages@v4

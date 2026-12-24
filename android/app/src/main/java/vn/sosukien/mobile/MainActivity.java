@@ -26,6 +26,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import org.json.JSONObject;
@@ -39,6 +40,7 @@ public final class MainActivity extends Activity {
     private static final String PAGE=ORIGIN+"/assets/index.html";
     private static final int PICK_FILE=41,SAVE_FILE=42,NOTIFY_PERMISSION=43;
     private WebView web;
+    private AppUpdater updater;
     private ValueCallback<Uri[]> picker;
     private Uri photoUri;
     private File photoFile;
@@ -114,9 +116,10 @@ public final class MainActivity extends Activity {
             WebViewCompat.addWebMessageListener(web,"SSKNative",Collections.singleton(ORIGIN),(view,message,sourceOrigin,isMainFrame,reply)->{
                 if(!isMainFrame||!ORIGIN.equals(sourceOrigin.toString()))return;
                 String raw=message.getData();if(raw==null||raw.length()>24*1024*1024)return;
-                try{handle(new JSONObject(raw));}catch(Exception e){toast("Không xử lý được yêu cầu ứng dụng");}
+                try{JSONObject msg=new JSONObject(raw);if(msg.optString("type").startsWith("auth-"))handleAuth(msg,reply);else handle(msg);}catch(Exception e){toast("Không xử lý được yêu cầu ứng dụng");}
             });
         }else toast("Cập nhật Android System WebView để sử dụng widget.");
+        updater=new AppUpdater(this);
         String initial=nextRoute; nextRoute="";web.loadUrl(PAGE+(initial.isEmpty()?"":"#"+initial));
     }
     private void dispatchRoute(){
@@ -125,7 +128,21 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("if(window.SSKWidgetRoute)window.SSKWidgetRoute("+JSONObject.quote(route)+")",null);
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);String route=intent.getStringExtra("route");if(safeRoute(route)){nextRoute=route;dispatchRoute();}}
-    @Override protected void onResume(){super.onResume();if(web!=null&&loaded)web.evaluateJavascript("if(window.SSKWidgetResume)window.SSKWidgetResume()",null);}
+    @Override protected void onResume(){super.onResume();if(web!=null&&loaded)web.evaluateJavascript("if(window.SSKWidgetResume)window.SSKWidgetResume()",null);if(updater!=null)updater.resume();}
+    private void handleAuth(JSONObject m,JavaScriptReplyProxy reply)throws Exception{
+        String id=m.optString("id");if(!id.matches("auth-[0-9]+-[0-9]+"))return;
+        JSONObject answer=new JSONObject().put("channel","ssk-auth").put("id",id);
+        try{
+            switch(m.optString("type")){
+                case "auth-read":answer.put("data",AuthStore.read(this));break;
+                case "auth-write":AuthStore.write(this,m.optJSONObject("data"));break;
+                case "auth-clear":AuthStore.clear(this);break;
+                default:throw new IllegalArgumentException();
+            }
+            answer.put("ok",true);
+        }catch(Exception ignored){answer.put("ok",false);}
+        reply.postMessage(answer.toString());
+    }
     private void handle(JSONObject m){
         String type=m.optString("type");
         if(type.equals("configure")){WidgetStore.configure(this,m);ReminderJob.configure(this);BaseWidget.refreshAll(this);}
@@ -133,6 +150,7 @@ public final class MainActivity extends Activity {
         else if(type.equals("clear")){WidgetStore.clear(this);ReminderJob.configure(this);BaseWidget.refreshAll(this);}
         else if(type.equals("cancelReminders"))ReminderJob.configure(this);
         else if(type.equals("permission")&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFY_PERMISSION);
+        else if(type.equals("check-update")&&updater!=null)updater.check(true);
         else if(type.equals("pin"))pin();
         else if(type.equals("download"))saveFile(m);
     }
@@ -188,5 +206,5 @@ public final class MainActivity extends Activity {
         }
     }
     @Override public void onBackPressed(){web.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){if(d.requestClose)d.requestClose();else if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true}return false})()",value->{if(!"true".equals(value)){if(web.canGoBack())web.goBack();else finish();}});}
-    @Override protected void onDestroy(){if(web!=null){web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onDestroy(){if(updater!=null)updater.close();if(web!=null){web.destroy();web=null;}super.onDestroy();}
 }

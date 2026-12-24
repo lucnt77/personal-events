@@ -1,10 +1,10 @@
-# Sổ Sự Kiện v3.9.1 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
+# Sổ Sự Kiện v3.10.0 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
 Ứng dụng HTML/CSS/JavaScript thuần, Supabase Auth/Postgres/Storage, GitHub Pages.
 
 ## Nâng cấp v1.1/v2.0/v3.0 (giữ nguyên dữ liệu)
 1. Sao lưu JSON thông tin sự kiện và sao lưu cơ sở dữ liệu nếu có.
 2. Trong project Supabase hiện tại, mở SQL Editor > New query. Chạy toàn bộ `supabase/migration-v3.1.sql` (hoặc tải migration-v3.1.sql từ giao diện). Không xóa bảng, không tạo project mới. Ngày, lịch lặp, ảnh thiệp và tiền mừng hiện có được giữ nguyên (migration v2 được chạy lại an toàn, rồi thêm v3). Các trường mới có giá trị mặc định/null.
-3. Giải nén ZIP v3.9.1, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
+3. Giải nén ZIP v3.10, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
 4. Commit, push main:
    ```bash
    git add .
@@ -106,3 +106,21 @@ liệu. GitHub Actions được bổ sung bước Setup Android SDK. Build lại
 cập nhật đè khi chữ ký tương thích; nếu chữ ký debug khác, đồng bộ/sao lưu
 trước khi gỡ bản cũ. Cần kiểm tra tap menu/thêm sự kiện, xoay màn hình,
 bàn phím, điều hướng cử chỉ và ba nút trên điện thoại thật.
+
+## v3.10.0 — Secure login & online Android update
+
+**Hướng dẫn hiện tại:** [HUONG-DAN-ANDROID-v3.10.txt](dist/HUONG-DAN-ANDROID-v3.10.txt).
+Android lưu session Supabase trong AES-GCM/Android Keystore, tự phục hồi và
+đổi refresh token, không lưu mật khẩu. Không cần migration SQL. Web/PWA
+giữ cơ chế phiên cũ. Khóa mật khẩu cá nhân vẫn riêng biệt.
+
+Tạo khóa PKCS12 alias `ssk-release` một lần bằng `scripts/setup-signing.ps1`
+và đặt repository secrets `SSK_KEYSTORE_B64`, `SSK_KEYSTORE_PASSWORD`.
+Deploy GitHub Pages tự build release đã ký, kiểm tra chữ ký và phát hành
+`updates/latest.json` + `updates/SoSuKien.apk` trên Pages HTTPS công khai.
+Giữ khóa mãi và tăng versionCode cho các bản sau; app hỏi trước khi tải,
+kiểm tra hash/package/version/cert rồi mở trình cài Android để xác nhận.
+Không có secrets thì chỉ deploy website (workflow Build Android APK thủ
+công có thể tạo debug APK, không dùng cho cập nhật trực tuyến).
+Chuyển debug APK cũ sang khóa khác có thể cần gỡ cài đặt đúng một lần:
+đồng bộ và sao lưu trước; các bản ký cùng khóa sau đó cập nhật đè.

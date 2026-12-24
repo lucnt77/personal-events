@@ -1,4 +1,7 @@
 plugins { id 'com.android.application' }
+def signingPath = System.getenv('SSK_SIGNING_FILE')
+def signingPass = System.getenv('SSK_KEYSTORE_PASSWORD')
+def hasSigning = signingPath && signingPass
 def webAssetsDir = layout.buildDirectory.dir("generated/sskAssets")
 android {
     namespace 'vn.sosukien.mobile'
@@ -7,14 +10,30 @@ android {
         applicationId 'vn.sosukien.mobile'
         minSdk 26
         targetSdk 35
-        versionCode 391
-        versionName '3.9.1'
+        versionCode 3100
+        versionName '3.10.0'
+    }
+    signingConfigs {
+        release {
+            if (hasSigning) {
+                storeFile file(signingPath)
+                storeType 'PKCS12'
+                storePassword signingPass
+                keyAlias 'ssk-release'
+                keyPassword signingPass
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (hasSigning) signingConfig signingConfigs.release
+        }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     sourceSets { main.assets.srcDir(webAssetsDir) }
 }
-tasks.register('syncWebAssets', Copy) {
-    from(rootProject.file('../dist')) { exclude '**/*.zip', '**/*.ts.txt' }
+tasks.register('syncWebAssets', Sync) {
+    from(rootProject.file('../dist')) { exclude '**/*.zip', '**/*.ts.txt', '**/*.apk', 'updates/**' }
     into(webAssetsDir)
 }
 tasks.named('preBuild').configure { dependsOn('syncWebAssets') }

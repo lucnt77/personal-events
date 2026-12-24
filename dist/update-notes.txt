@@ -1,0 +1,1 @@
+v3.10.0: Ghi nhớ phiên đăng nhập an toàn và cập nhật APK trực tuyến; giữ nguyên lịch, widget, bảo dưỡng và mật khẩu.

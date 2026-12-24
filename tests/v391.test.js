@@ -18,11 +18,11 @@ test("safe area resizes actual WebView through parent including bars, cutout and
 test("update keeps package id, raises Android version, and configures SDK before installing packages",()=>{
  const gradle=readFileSync(new URL("../android/app/build.gradle",import.meta.url),"utf8");
  assert.match(gradle,/applicationId 'vn.sosukien.mobile'/);
- assert.match(gradle,/versionCode 391/);assert.match(gradle,/versionName '3.9.1'/);
+ assert.ok(Number(gradle.match(/versionCode (\d+)/)[1])>=391);assert.match(gradle,/versionName '[\d.]+'/);
  const manifest=readFileSync(new URL("AndroidManifest.xml",root),"utf8");
  assert.match(manifest,/android:windowSoftInputMode="adjustResize"/);
  const workflow=readFileSync(new URL("../.github/workflows/android.yml",import.meta.url),"utf8");
  const setup=workflow.indexOf("android-actions/setup-android@v4"), install=workflow.indexOf('sdkmanager "platforms;android-35"');
  assert.ok(setup>=0 && install>setup);
- assert.match(workflow,/SoSuKien-v3\.9\.1-Android/);
+ assert.match(workflow,/Upload.*APK/);
 });

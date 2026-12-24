@@ -1,0 +1,87 @@
+SỔ SỰ KIỆN v3.10.0 — GHI NHỚ PHIÊN VÀ CẬP NHẬT ONLINE
+
+A. LƯU PHIÊN ĐĂNG NHẬP
+- Mở APK v3.10.0, đăng nhập Supabase một lần. Phiên Android được lưu bằng
+  AES-GCM với khóa trong Android Keystore; không lưu mật khẩu đăng nhập.
+- Mở lại ứng dụng sẽ khôi phục phiên và tự làm mới access/refresh token
+  khi cần. Mất mạng không xóa phiên; kết nối lại và thử đồng bộ.
+- Đăng xuất sẽ xóa phiên trên máy này. Nếu Supabase thu hồi/hết hạn phiên,
+  đổi mật khẩu hoặc chế độ bảo mật yêu cầu, đăng nhập lại.
+- Kho mật khẩu cá nhân vẫn bảo vệ bằng cơ chế master password riêng.
+- Web/PWA vẫn dùng cách lưu phiên của trình duyệt như trước.
+
+B. THIẾT LẬP KHÓA KÝ APK ỔN ĐỊNH (LÀM MỘT LẦN)
+Vì PKG vn.sosukien.mobile của v3.9.x dùng debug signing của runner, nâng cấp
+lần đầu sang bản ký cố định có thể không cài đè được. Android không cho
+phép cập nhật cùng package bằng khóa ký khác; không thể lấy khóa riêng từ
+APK cũ. Nếu bạn còn đúng khóa cũ, có thể dùng khóa đó theo cấu hình ký phù
+hợp. Nếu không, cần đồng bộ/sao lưu dữ liệu trước, gỡ v3.9.x chỉ một lần,
+rồi cài v3.10.0 đã ký. Sau đó dùng mãi cùng khóa cố định cho các phiên bản.
+
+1. Trên máy Windows, cài JDK 17 nếu chưa có keytool trong PATH.
+2. Trong thư mục project đã giải nén, mở PowerShell và chạy:
+   powershell -ExecutionPolicy Bypass -File .\scripts\setup-signing.ps1
+   Script tạo file %USERPROFILE%\ssk-release.p12 bên ngoài repository,
+   alias ssk-release. Chọn mật khẩu mạnh, giữ file và mật khẩu an toàn.
+   Nếu khóa đã có, script không tạo lại.
+   Hoặc tự chạy:
+   keytool -genkeypair -storetype PKCS12 -keystore "$env:USERPROFILE\ssk-release.p12" -alias ssk-release -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=So Su Kien"
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\ssk-release.p12")) | Set-Clipboard
+3. Vào GitHub repo > Settings > Secrets and variables > Actions > Secrets.
+   New repository secret:
+   - SSK_KEYSTORE_B64: dán Base64 của file p12 (đã copy bởi script).
+   - SSK_KEYSTORE_PASSWORD: mật khẩu keystore vừa nhập.
+   Không đặt trong repository variables công khai, không commit file p12,
+   không gửi mật khẩu hoặc Base64 cho bất kỳ ai. Xóa clipboard sau khi dán:
+   Set-Clipboard -Value ""
+4. Giữ nguyên 2 secret và khóa p12 (sao lưu an toàn). Nếu mất khóa, các
+   bản APK mới sẽ không thể cập nhật đè bản hiện tại.
+
+C. BUILD VÀ PHÁT HÀNH KÊNH CẬP NHẬT ONLINE
+1. Giải nén SoSuKien-v3.10-source.zip vào repo hiện tại, giữ .git và các
+   thay đổi cấu hình riêng. Xóa ZIP tải source bản cũ trong dist nếu còn.
+2. Giữ Supabase URL/Publishable key như cũ; không cần SQL mới.
+3. Commit và push main:
+   git add .
+   git commit -m "Upgrade v3.10 secure session and online update"
+   git push origin main
+4. GitHub Actions > Deploy GitHub Pages. Workflow có hai secret sẽ:
+   - cấu hình URL cập nhật dựa trên Pages base_url;
+   - build APK release bằng khóa cố định và kiểm tra chữ ký;
+   - tạo updates/latest.json (versionCode, SHA-256, dung lượng, ghi chú);
+   - phát hành updates/SoSuKien.apk cùng website.
+   - upload artifact SoSuKien-Android-Signed.
+   GitHub Pages phải truy cập được qua HTTPS không cần đăng nhập để app
+   tải APK. Chỉ mã nguồn tĩnh/APK và Publishable key được phát hành, không
+   phải dữ liệu cá nhân trong Supabase.
+5. Lần đầu tải artifact SoSuKien-Android-Signed (hoặc mở website GitHub
+   Pages của bạn, thêm /updates/SoSuKien.apk vào cuối URL) và cài APK.
+   Không nhầm với SoSuKien-Android-Debug. Nếu bản cũ khác chữ ký, làm
+   bước sao lưu/gỡ cũ một lần như mục B.
+6. Nếu chưa cấu hình secrets, Deploy GitHub Pages chỉ phát hành website;
+   Build Android APK chạy thủ công vẫn có thể tạo debug APK để kiểm thử
+   nhưng debug APK không có kênh cập nhật online. Không dùng debug APK để
+   sử dụng lâu dài. Sau khi thêm secrets, Run workflow Deploy GitHub Pages.
+7. Các bản sau chỉ cần tăng versionCode (v3.10.0 = 3100, bản kế tiếp >=3101),
+   cập nhật versionName và dist/update-notes.txt, push main. Workflow tạo
+   APK cùng chữ ký và feed mới. Không phải tải thủ công hay gỡ app nữa.
+
+D. CẬP NHẬT TRÊN ĐIỆN THOẠI
+- Khi mở app, nếu feed có versionCode lớn hơn, hộp thoại hỏi Cập nhật hay
+  Để sau. Có nút kiểm tra thủ công trong Cài đặt > Cập nhật ứng dụng.
+- Chọn Cập nhật: tải APK trong app, xác minh SHA-256, package, versionCode
+  và chứng thư ký trùng với app đã cài. APK sai chữ ký/phiên bản bị từ chối.
+- Lần đầu Android có thể yêu cầu cho phép Sổ Sự Kiện cài ứng dụng từ nguồn
+  này. Bật quyền, quay lại và xác nhận Cập nhật trong trình cài Android.
+- Android không cho app cá nhân tự cài im lặng không có xác nhận hệ thống.
+- Cài đè cùng package/chữ ký giữ dữ liệu app, phiên, widget; nếu bạn tự xóa
+  dữ liệu/gỡ ứng dụng hoặc Supabase thu hồi phiên thì cần đăng nhập lại.
+- Không cần mở GitHub, tải ZIP hoặc xóa ứng dụng cho các bản tiếp theo.
+
+E. KIỂM TRA
+- Sau khi cài APK đã ký, đăng nhập, đóng hoàn toàn và mở lại.
+- Vào Cài đặt > Cập nhật ứng dụng, kiểm tra đã báo phiên bản mới nhất.
+- Khi phát hành bản có versionCode cao hơn, mở bản cũ và chọn Cập nhật.
+- Kiểm tra app giữ tài khoản, widget, dữ liệu và vùng an toàn trên Android.
+- Mã nguồn và workflow được kiểm thử tự động, cần thử build APK và cập
+  nhật thực trên Android để xác nhận end-to-end.
