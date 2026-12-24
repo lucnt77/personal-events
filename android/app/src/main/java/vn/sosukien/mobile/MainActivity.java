@@ -47,6 +47,8 @@ public final class MainActivity extends Activity {
     private byte[] download;
     private String nextRoute="";
     private boolean loaded=false;
+    private boolean checkingBack=false;
+    private AlertDialog exitConfirmation;
     private static boolean safeRoute(String r){return r!=null&&r.matches("(calendar|vehicles|(event|part)/[A-Za-z0-9_-]{1,64})");}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     @Override public void onCreate(Bundle state){
@@ -205,6 +207,27 @@ public final class MainActivity extends Activity {
             download=null;
         }
     }
-    @Override public void onBackPressed(){web.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){if(d.requestClose)d.requestClose();else if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true}return false})()",value->{if(!"true".equals(value)){if(web.canGoBack())web.goBack();else finish();}});}
+    // The WebView's SPA owns its navigation and modal cancel behavior.
+    // At the root, always ask instead of finishing the Activity immediately.
+    private void confirmExit(){
+        if(isFinishing()||isDestroyed()||exitConfirmation!=null)return;
+        exitConfirmation=new AlertDialog.Builder(this).setTitle("Đóng ứng dụng?")
+            .setMessage("Bạn có muốn đóng Sổ Sự Kiện không?")
+            .setNegativeButton("Ở lại",(d,i)->{})
+            .setPositiveButton("Đóng ứng dụng",(d,i)->finish())
+            .create();
+        exitConfirmation.setOnDismissListener(d->exitConfirmation=null);
+        exitConfirmation.show();
+        exitConfirmation.setCanceledOnTouchOutside(true);
+    }
+    @Override public void onBackPressed(){
+        if(checkingBack||exitConfirmation!=null||isFinishing())return;
+        if(web==null||!loaded){confirmExit();return;}
+        checkingBack=true;
+        web.evaluateJavascript("(()=>typeof window.SSKHandleBack==='function'&&window.SSKHandleBack())()",value->{
+            checkingBack=false;
+            if(!"true".equals(value))confirmExit();
+        });
+    }
     @Override protected void onDestroy(){if(updater!=null)updater.close();if(web!=null){web.destroy();web=null;}super.onDestroy();}
 }

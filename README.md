@@ -1,10 +1,10 @@
-# Sổ Sự Kiện v3.10.0 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
+# Sổ Sự Kiện v3.11.0 — Lịch, đám cưới, kho mật khẩu và bảo dưỡng xe
 Ứng dụng HTML/CSS/JavaScript thuần, Supabase Auth/Postgres/Storage, GitHub Pages.
 
 ## Nâng cấp v1.1/v2.0/v3.0 (giữ nguyên dữ liệu)
 1. Sao lưu JSON thông tin sự kiện và sao lưu cơ sở dữ liệu nếu có.
 2. Trong project Supabase hiện tại, mở SQL Editor > New query. Chạy toàn bộ `supabase/migration-v3.1.sql` (hoặc tải migration-v3.1.sql từ giao diện). Không xóa bảng, không tạo project mới. Ngày, lịch lặp, ảnh thiệp và tiền mừng hiện có được giữ nguyên (migration v2 được chạy lại an toàn, rồi thêm v3). Các trường mới có giá trị mặc định/null.
-3. Giải nén ZIP v3.10, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
+3. Giải nén ZIP v3.11, chép đè vào repository hiện tại (giữ .git), xóa ZIP tải nguồn bản cũ. Giữ cả .github/workflows/pages.yml, scripts và dist.
 4. Commit, push main:
    ```bash
    git add .
@@ -109,7 +109,7 @@ bàn phím, điều hướng cử chỉ và ba nút trên điện thoại thật
 
 ## v3.10.0 — Secure login & online Android update
 
-**Hướng dẫn hiện tại:** [HUONG-DAN-ANDROID-v3.10.txt](dist/HUONG-DAN-ANDROID-v3.10.txt).
+**Hướng dẫn ký lần đầu:** [HUONG-DAN-ANDROID-v3.10.txt](dist/HUONG-DAN-ANDROID-v3.10.txt).
 Android lưu session Supabase trong AES-GCM/Android Keystore, tự phục hồi và
 đổi refresh token, không lưu mật khẩu. Không cần migration SQL. Web/PWA
 giữ cơ chế phiên cũ. Khóa mật khẩu cá nhân vẫn riêng biệt.
@@ -124,3 +124,15 @@ Không có secrets thì chỉ deploy website (workflow Build Android APK thủ
 công có thể tạo debug APK, không dùng cho cập nhật trực tuyến).
 Chuyển debug APK cũ sang khóa khác có thể cần gỡ cài đặt đúng một lần:
 đồng bộ và sao lưu trước; các bản ký cùng khóa sau đó cập nhật đè.
+
+
+## v3.11.0 — Tổng quan cá nhân và lịch sử bảo dưỡng
+
+- Sắp xếp theo ngày mới/cũ, km tăng/giảm trong toàn bộ lịch sử và trong chi tiết phụ tùng. Nhấn một lần thay để sửa hoặc xóa riêng. Tính lại mốc theo lần còn lại gần nhất; không giảm công-tơ-mét.
+- Nếu xóa lần thay duy nhất của một bản ghi, cần xác nhận vì lịch/chu kỳ của bản ghi đó cũng sẽ bị xóa (database yêu cầu ngày/km thay gần nhất). Không có migration mới.
+- Tổng quan → Tùy chỉnh tổng quan: bật/tắt từng ô thống kê và từng khối; lựa chọn theo tài khoản trên thiết bị, không đồng bộ giữa các thiết bị. Mặc định là tất cả.
+- Đám cưới đã qua hiển thị số năm/tháng/ngày theo lịch thực tế, ngày cưới tương lai vẫn đếm ngược.
+- Chạm nền ngoài popup để hủy/đóng, giữ nguyên các chặn khi đang lưu. Back Android đóng popup/menu trước, từ tab con về Tổng quan rồi hỏi xác nhận đóng ứng dụng.
+- versionCode 3110, cùng applicationId và khóa ký. Đã có v3.10.0 ký cố định: giữ nguyên GitHub Secrets; giải nén ZIP v3.11 vào repo, giữ .git, xóa ZIP cũ trong dist, push main. Deploy GitHub Pages sẽ tạo APK và feed; bản đã cài tự phát hiện cập nhật. Xem HUONG-DAN-ANDROID-v3.10.txt cho thiết lập ký lần đầu.
+
+**Hướng dẫn cập nhật v3.11:** [HUONG-DAN-ANDROID-v3.11.txt](dist/HUONG-DAN-ANDROID-v3.11.txt).

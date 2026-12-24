@@ -1,1 +1,1 @@
-v3.10.0: Ghi nhớ phiên đăng nhập an toàn và cập nhật APK trực tuyến; giữ nguyên lịch, widget, bảo dưỡng và mật khẩu.
+v3.11.0: Sắp xếp lịch sử theo ngày/km, sửa và xóa từng lần thay, tùy chỉnh tổng quan, tính số năm/tháng/ngày đã cưới. Chạm ngoài để đóng popup, hỏi xác nhận khi thoát Android.

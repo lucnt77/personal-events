@@ -14,7 +14,7 @@
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar">
-  <a class="brand" href="#home"><img class="brand-icon app-logo" src="icons/icon-192.png" alt=""><div><strong>Sổ Sự Kiện</strong><small>Không gian cá nhân · v3.10.0</small></div></a>
+  <a class="brand" href="#home"><img class="brand-icon app-logo" src="icons/icon-192.png" alt=""><div><strong>Sổ Sự Kiện</strong><small>Không gian cá nhân · v3.11.0</small></div></a>
   <nav aria-label="Điều hướng">
     <div class="nav-caption">KHÔNG GIAN</div>
     <button class="nav-item active" data-view="home"><span class="ico">⌂</span>Tổng quan</button>
@@ -40,6 +40,14 @@
 </main>
 </div>
 <div class="overlay" id="overlay" hidden></div>
+<dialog id="dashboardDialog" aria-labelledby="dashboardTitle">
+<form id="dashboardForm">
+<div class="modal-head"><h2 id="dashboardTitle">Tùy chỉnh tổng quan</h2><button type="button" class="icon-btn" id="dashboardX" aria-label="Đóng">×</button></div>
+<p class="dashboard-instructions">Chọn những nội dung bạn muốn nhìn thấy khi mở ứng dụng.</p>
+<div id="dashboardChoices" class="dashboard-choices"></div>
+<div class="modal-footer dashboard-footer"><button type="button" id="dashboardReset" class="link-btn">Mặc định</button><div class="spacer"></div><button type="button" id="dashboardCancel" class="secondary">Hủy</button><button type="submit" class="primary">Lưu</button></div>
+</form>
+</dialog>
 <dialog id="eventDialog">
 <form id="eventForm">
 <div class="modal-head"><div><h2 id="dialogTitle">Tạo sự kiện mới</h2><p id="dialogSubtitle">Ghi lại những ngày quan trọng của bạn.</p></div><button type="button" class="icon-btn" data-close aria-label="Đóng">×</button></div>

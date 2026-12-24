@@ -15,6 +15,23 @@ export function validDate(s){return /^\d{4}-\d{2}-\d{2}$/.test(s)&&dateKey(fromK
 export function dayDiff(a,b){const [ay,am,ad]=a.split("-").map(Number),[by,bm,bd]=b.split("-").map(Number);return Math.round((Date.UTC(ay,am-1,ad)-Date.UTC(by,bm-1,bd))/86400000)}
 export function addDays(s,n){const d=fromKey(s);d.setDate(d.getDate()+n);return dateKey(d)}
 export function annualDate(base,y){const [,m,d]=base.split("-").map(Number);const end=new Date(y,m,0).getDate();return y+"-"+pad(m)+"-"+pad(Math.min(d,end))}
+// Civil calendar duration, clamping month-end and leap-day anniversaries.
+// No approximations based on 365-day years or 30-day months.
+export function elapsedCalendar(from,to){
+ if(!validDate(from)||!validDate(to)||from>to)return null;
+ const [fy,fm,fd]=from.split("-").map(Number),[ty,tm]=to.split("-").map(Number);
+ const at=n=>{const total=fy*12+fm-1+n,y=Math.floor(total/12),m=total%12+1;return y+"-"+pad(m)+"-"+pad(Math.min(fd,new Date(y,m,0).getDate()))};
+ let months=(ty-fy)*12+tm-fm;
+ if(at(months)>to)months--;
+ return {years:Math.floor(months/12),months:months%12,days:dayDiff(to,at(months))};
+}
+export function weddingElapsed(from,to){
+ const age=elapsedCalendar(from,to);
+ if(!age)return null;
+ if(from===to)return "Cưới hôm nay";
+ const parts=[age.years?age.years+" năm":"",age.months?age.months+" tháng":"",age.days?age.days+" ngày":""].filter(Boolean);
+ return "Đã cưới "+parts.join(" ");
+}
 export const RELATIONS={friend:"Bạn bè",colleague:"Đồng nghiệp",family:"Gia đình",other:"Khác"};
 export const RECURRENCES={none:"Không lặp",daily:"Hằng ngày",monthly:"Hằng tháng",yearly:"Hằng năm"};
 export function nextDate(e,today=dateKey()){

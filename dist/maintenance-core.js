@@ -60,10 +60,17 @@ export function repairLedger(plan){
  const {current:tag,...rest}=current;
  return [...previousRepairs(plan),{...rest,date:plan.last_date,km:Number(plan.last_km),price:latestPrice(plan),notes:str(plan.notes)}];
 }
+export const REPAIR_SORTS=[["date-desc","Ngày: mới nhất"],["date-asc","Ngày: cũ nhất"],["km-desc","Km: cao đến thấp"],["km-asc","Km: thấp đến cao"]];
+export function sortRepairEntries(rows,mode="date-desc"){
+ const date=(a,b)=>String(a.date).localeCompare(String(b.date)),km=(a,b)=>Number(a.km)-Number(b.km);
+ return [...rows].sort((a,b)=>{
+  const order=mode==="date-asc"?date(a,b)||km(a,b):mode==="km-desc"?km(b,a)||date(b,a):mode==="km-asc"?km(a,b)||date(a,b):date(b,a)||km(b,a);
+  return order||Number(b.current)-Number(a.current)||String(a.planId).localeCompare(String(b.planId))||b.index-a.index;
+ });
+}
 export function repairEntries(plans,vehicleId="all",part=null){
- return plans.filter(p=>(vehicleId==="all"||p.vehicle_id===vehicleId)&&(part===null||partKey(p.part)===partKey(part)))
-  .flatMap(p=>{const ledger=repairLedger(p);return ledger.map((r,index)=>({...r,price:r.price??null,notes:str(r.notes),planId:p.id,index,vehicleId:p.vehicle_id,part:p.part,current:index===ledger.length-1}))})
-  .sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.km)-Number(a.km)||Number(b.current)-Number(a.current)||String(a.planId).localeCompare(String(b.planId))||b.index-a.index);
+ return sortRepairEntries(plans.filter(p=>(vehicleId==="all"||p.vehicle_id===vehicleId)&&(part===null||partKey(p.part)===partKey(part)))
+  .flatMap(p=>{const ledger=repairLedger(p);return ledger.map((r,index)=>({...r,price:r.price??null,notes:str(r.notes),planId:p.id,index,vehicleId:p.vehicle_id,part:p.part,current:index===ledger.length-1}))}));
 }
 // Correct exactly one entry and reselect the chronological latest.
 export function editRepair(plan,index,data,today,vehicle){
@@ -76,7 +83,19 @@ export function editRepair(plan,index,data,today,vehicle){
  if(km>Number(vehicle.odometer))throw Error("Số km lúc thay lớn hơn công-tơ-mét xe.");
  if(ledger.length>500)throw Error("Lịch sử vượt giới hạn 500 bản ghi. Không lưu để tránh mất dữ liệu.");
  ledger[index]={...ledger[index],date,km,price,notes};
- ledger.sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.km)-Number(b.km));
- const last=ledger.pop();
- return {last_date:last.date,last_km:Number(last.km),notes:str(last.notes),history:[...ledger,{...last,price:last.price??null,current:true}]};
+ return rebuildRepairLedger(ledger);
+}
+// Return null only when no repairs remain. The caller must explicitly confirm
+// removing the corresponding maintenance plan (last_date is NOT NULL).
+export function deleteRepair(plan,index){
+ const ledger=repairLedger(plan);
+ if(!Number.isInteger(index)||index<0||index>=ledger.length)throw Error("Không tìm thấy lần thay. Đồng bộ lại trước khi xóa.");
+ ledger.splice(index,1);
+ return ledger.length?rebuildRepairLedger(ledger):null;
+}
+function rebuildRepairLedger(ledger){
+ if(ledger.length>500)throw Error("Lịch sử vượt giới hạn 500 bản ghi. Không lưu để tránh mất dữ liệu.");
+ const ordered=ledger.map(({current,...r})=>r).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.km)-Number(b.km));
+ const last=ordered.pop();
+ return {last_date:last.date,last_km:Number(last.km),notes:str(last.notes),history:[...ordered,{...last,price:last.price??null,current:true}]};
 }

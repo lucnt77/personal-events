@@ -1,9 +1,9 @@
-SỔ SỰ KIỆN v3.10.0 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
+SỔ SỰ KIỆN v3.11.0 — LỊCH, ĐÁM CƯỚI, MẬT KHẨU & BẢO DƯỠNG XE
 
 NÂNG CẤP (KHÔNG XÓA DATABASE)
 1. Supabase project hiện tại > SQL Editor > New query: chạy toàn bộ migration-v3.1.sql.
    Tệp tương thích v1.1/v2.0/v3.0. Nếu project mới, chạy schema.sql.
-2. Giải nén SoSuKien-v3.10-source.zip, chép đè vào repo GitHub hiện có,
+2. Giải nén SoSuKien-v3.11-source.zip, chép đè vào repo GitHub hiện có,
    giữ .git và chép cả .github/workflows, dist, supabase, scripts, tests.
    Xóa ZIP mã nguồn phiên bản cũ khỏi dist.
 3. git add .
@@ -66,3 +66,18 @@ Xem HUONG-DAN-ANDROID-v3.9.txt để build APK bằng GitHub Actions và thiết
 
 ## v3.10.0 — Android ghi nhớ phiên và cập nhật online
 Xem HUONG-DAN-ANDROID-v3.10.txt. Thiết lập khóa ký cố định một lần; giữ nguyên Supabase, không thêm SQL.
+
+
+## v3.11.0 — Tùy chỉnh tổng quan và bảo dưỡng
+- Bảo dưỡng: cả lịch sử toàn bộ và chi tiết phụ tùng đều có bộ sắp xếp ngày/km.
+  Chọn dòng để sửa/xóa đúng lần thay; nếu xóa lần duy nhất, xác nhận xóa lịch
+  và chu kỳ của bản ghi. Không tự giảm công-tơ-mét, không cần SQL mới.
+- Tổng quan → Tùy chỉnh tổng quan: chọn nội dung muốn xem; lưu trên thiết bị.
+- Chạm nền ngoài popup để đóng/hủy, không đóng khi đang lưu.
+- Back Android đóng popup/menu trước, về Tổng quan, sau đó hỏi có muốn thoát.
+- Đám cưới đã qua hiển thị thời gian đã cưới theo năm, tháng, ngày.
+- Cập nhật Android từ v3.10 ký cố định: giữ nguyên khóa ký và 2 GitHub Secrets,
+  chép source mới vào repo, push main và chờ Deploy GitHub Pages thành công.
+  versionCode 3110. Mở v3.10 để nhận bản mới, xác nhận cài đè Android.
+
+Hướng dẫn nâng cấp online từ v3.10: HUONG-DAN-ANDROID-v3.11.txt.

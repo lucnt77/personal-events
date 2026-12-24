@@ -2,17 +2,18 @@ import {nativeSaveBlob} from "./widget-bridge.js";
 import {makeXlsx,readXlsx} from "./xlsx-lite.js";
 import {EXCEL_HEADERS,parseRepairSheet,prepareRepairImport,exportRepairRows} from "./maintenance-excel.js";
 import {escapeHTML as h} from "./core.js";
-import {normalizeVehicle,maintenanceDue,findPartPlan,partKey,latestPrice,planWithPrice,replacementWithPrice,cycleText,activePartPlans,compactDueLabels,repairLedger,repairEntries,editRepair,normalizePlan} from "./maintenance-core.js";
+import {normalizeVehicle,maintenanceDue,findPartPlan,partKey,latestPrice,planWithPrice,replacementWithPrice,cycleText,activePartPlans,compactDueLabels,repairLedger,repairEntries,editRepair,deleteRepair,sortRepairEntries,REPAIR_SORTS,normalizePlan} from "./maintenance-core.js";
 const VT="personal_vehicles",PT="personal_maintenance",LOCAL="so-su-kien.vehicles.v3";
 const labels={overdue:"Quá hạn",due:"Đến hạn",soon:"Sắp đến hạn",normal:"Chưa đến hạn",unplanned:"Chưa đặt chu kỳ"};
 const fmt=n=>Number(n).toLocaleString("vi-VN"), km=n=>fmt(n)+" km", money=n=>n==null?"Chưa ghi giá":fmt(n)+" ₫";
 const priceField=(value)=>fld("price","Giá phụ tùng (VNĐ)",value,'type="number" min="0" max="100000000000" step="1" inputmode="numeric" placeholder="Chưa ghi giá"');
 const fld=(id,label,value,attrs="")=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" name="'+id+'" value="'+h(value??"")+'" '+attrs+'></div>';
 export function mountVehicles(root,{cloud,today,toast,fmtDate,onWidgetChange,openPart}){
- let vehicles=[],plans=[],selected="all",status="all",busy=false,ready=false,error="",editing=null,historyQuery="",historyLimit=20;
+ let vehicles=[],plans=[],selected="all",status="all",busy=false,ready=false,error="",editing=null,historyQuery="",historyLimit=20,historySort="date-desc",partSort="date-desc";
  const active=()=>root.isConnected;
  const remote=!!cloud?.user;
  const heading='<div class="heading vehicle-heading"><div><h1>Bảo dưỡng xe</h1><p>Quản lý bảo dưỡng và lịch thay phụ tùng.</p></div><div class="vehicle-tools" role="toolbar" aria-label="Công cụ bảo dưỡng"><button data-car="importExcel" class="secondary" title="Nhập lịch sử từ Excel">Nhập Excel</button><button data-car="exportExcel" title="Xuất toàn bộ lịch sử của xe đang chọn" class="secondary" EXPORT_DISABLED>Xuất Excel</button><button data-car="reload" class="secondary" title="Đồng bộ dữ liệu">Đồng bộ</button></div></div>';
+ const sortSelect=(id,value)=>'<select id="'+id+'" aria-label="Sắp xếp lịch sử sửa chữa">'+REPAIR_SORTS.map(([k,v])=>'<option value="'+k+'" '+(value===k?'selected':'')+'>'+v+'</option>').join("")+'</select>';
  const compactDate=key=>String(key).split("-").reverse().join("/");
  function render(){
   if(!active())return;
@@ -23,19 +24,19 @@ export function mountVehicles(root,{cloud,today,toast,fmtDate,onWidgetChange,ope
    '<div class="vehicle-cta"><button data-car="newPlan" class="primary" '+(!vehicles.length?'disabled':'')+'>＋ Ghi thay phụ tùng</button></div>'+
    '<section class="vehicle-inventory" aria-label="Xe của tôi"><div class="vehicle-list panel">'+(vehicles.length?vehicles.map(v=>'<article class="vehicle-compact-card"><span class="vehicle-symbol">'+(v.vehicle_type==="car"?"▣":"◉")+'</span><div class="vehicle-identity"><h2>'+h(v.name)+'</h2><p>'+(v.vehicle_type==="car"?"Ô tô":"Xe máy")+(v.plate?" · "+h(v.plate):"")+'</p></div><div class="vehicle-compact-odo"><small>Km hiện tại</small><strong>'+km(v.odometer)+'</strong></div><div class="vehicle-row-actions"><button data-car="editVehicle" data-id="'+h(v.id)+'" class="secondary">Cập nhật xe</button><button data-car="viewVehicle" data-id="'+h(v.id)+'" class="secondary">Xem lịch</button></div></article>').join(""):'<div class="empty"><strong>Chưa có xe</strong>Thêm xe hoặc nhập lịch sử từ Excel.</div>')+'</div><button data-car="newVehicle" class="link-btn add-vehicle-small">＋ Thêm xe</button></section>'+
    (vehicles.length?'<div class="heading compact-heading vehicle-section-heading" id="maintenanceHeading"><h2>Lịch trình thay thế</h2></div><div class="toolbar vehicle-filters"><select id="vehicleFilter" aria-label="Lọc theo xe"><option value="all">Tất cả xe</option>'+vehicles.map(v=>'<option value="'+h(v.id)+'" '+(selected===v.id?'selected':'')+'>'+h(v.name)+'</option>').join("")+'</select><select id="maintenanceFilter" aria-label="Lọc hạn thay"><option value="all">Tất cả trạng thái</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'" '+(status===k?'selected':'')+'>'+v+'</option>').join("")+'</select></div><div id="maintenanceRows"></div>'+
-   '<section class="vehicle-history-section"><div class="heading compact-heading vehicle-section-heading"><h2>Toàn bộ lịch sử sửa chữa / thay thế</h2><p>Lần sửa mới nhất ở trên. Chọn một dòng để xem ghi chú và chỉnh sửa.</p></div><div class="toolbar vehicle-history-toolbar"><div class="search"><input id="historySearch" aria-label="Tìm lịch sử sửa chữa" placeholder="Tìm phụ tùng, ghi chú..." value="'+h(historyQuery)+'"></div><select id="historyVehicleFilter" aria-label="Xe trong lịch sử"><option value="all">Tất cả xe</option>'+vehicles.map(v=>'<option value="'+h(v.id)+'" '+(selected===v.id?'selected':'')+'>'+h(v.name)+'</option>').join("")+'</select></div><div id="repairHistoryRows"></div></section>':""));
+   '<section class="vehicle-history-section"><div class="heading compact-heading vehicle-section-heading"><h2>Toàn bộ lịch sử sửa chữa / thay thế</h2><p>Chọn một dòng để sửa hoặc xóa lần thay.</p></div><div class="toolbar vehicle-history-toolbar"><div class="search"><input id="historySearch" aria-label="Tìm lịch sử sửa chữa" placeholder="Tìm phụ tùng, ghi chú..." value="'+h(historyQuery)+'"></div><select id="historyVehicleFilter" aria-label="Xe trong lịch sử"><option value="all">Tất cả xe</option>'+vehicles.map(v=>'<option value="'+h(v.id)+'" '+(selected===v.id?'selected':'')+'>'+h(v.name)+'</option>').join("")+'</select>'+sortSelect("historySort",historySort)+'</div><div id="repairHistoryRows"></div></section>':""));
   showPlans();showHistory();
  }
  function historyRows(rows,source,latest){
   return rows.map(r=>{const v=vehicles.find(v=>v.id===r.vehicleId),showPart=source==="all",isLatest=latest&&r.planId===latest.planId&&r.index===latest.index;
-   return '<button type="button" class="repair-history-row" data-car="editHistory" data-id="'+h(r.planId)+'" data-index="'+r.index+'" data-from="'+source+'" aria-label="Sửa lần thay '+h(r.part)+' ngày '+h(compactDate(r.date))+'">'+
+   return '<button type="button" class="repair-history-row" data-car="editHistory" data-id="'+h(r.planId)+'" data-index="'+r.index+'" data-from="'+source+'" aria-label="Sửa hoặc xóa lần thay '+h(r.part)+' ngày '+h(compactDate(r.date))+'">'+
    '<span class="repair-history-main">'+(showPart?'<strong>'+h(r.part)+'</strong>':"")+'<span class="repair-history-meta"><span>'+h(compactDate(r.date))+'</span><span>'+km(r.km)+'</span>'+(showPart&&selected==="all"&&vehicles.length>1?'<span>'+h(v?.name||"")+'</span>':"")+'</span>'+(r.notes?'<span class="repair-history-note">'+h(r.notes)+'</span>':"")+'</span>'+
-   '<span class="repair-history-end"><strong>'+money(r.price)+'</strong>'+(isLatest?'<span class="repair-latest">Gần nhất</span>':"")+'<span class="repair-edit-label">Sửa</span></span></button>';
+   '<span class="repair-history-end"><strong>'+money(r.price)+'</strong>'+(isLatest?'<span class="repair-latest">Gần nhất</span>':"")+'<span class="repair-edit-label">Sửa / xóa</span></span></button>';
   }).join("");
  }
  function showHistory(){
   const el=root.querySelector("#repairHistoryRows");if(!el)return;
-  const query=partKey(historyQuery),rows=repairEntries(plans,selected).filter(r=>vehicles.some(v=>v.id===r.vehicleId)&&(!query||partKey(r.part+" "+r.notes+" "+compactDate(r.date)+" "+(vehicles.find(v=>v.id===r.vehicleId)?.name||"")).includes(query)));
+  const query=partKey(historyQuery),rows=sortRepairEntries(repairEntries(plans,selected).filter(r=>vehicles.some(v=>v.id===r.vehicleId)&&(!query||partKey(r.part+" "+r.notes+" "+compactDate(r.date)+" "+(vehicles.find(v=>v.id===r.vehicleId)?.name||"")).includes(query))),historySort);
   el.innerHTML=rows.length?'<div class="repair-list panel">'+historyRows(rows.slice(0,historyLimit),"all")+'</div><div class="repair-list-footer"><span>'+Math.min(historyLimit,rows.length)+' / '+rows.length+' lần sửa</span>'+(rows.length>historyLimit?'<button type="button" class="secondary" data-car="moreHistory">Xem thêm '+Math.min(20,rows.length-historyLimit)+'</button>':"")+'</div>':'<div class="panel empty"><strong>Chưa có lịch sử phù hợp</strong></div>';
  }
  function showPlans(){const el=root.querySelector("#maintenanceRows");if(!el)return;let rows=activePartPlans(plans).map(p=>({p,v:vehicles.find(v=>v.id===p.vehicle_id)})).filter(x=>x.v).map(x=>({...x,d:maintenanceDue(x.p,x.v,today())})).filter(x=>(selected==="all"||x.v.id===selected)&&(status==="all"||x.d.status===status)).sort((a,b)=>a.d.rank-b.d.rank||(a.d.remainingDays??1e9)-(b.d.remainingDays??1e9)||(a.d.remainingKm??1e9)-(b.d.remainingKm??1e9));
@@ -63,10 +64,10 @@ export function mountVehicles(root,{cloud,today,toast,fmtDate,onWidgetChange,ope
  }
  function partDetails(p){
   if(!p)return;const v=vehicles.find(v=>v.id===p.vehicle_id);if(!v)return;
-  const activePlan=findPartPlan(plans,v.id,p.part)||p,d=maintenanceDue(activePlan,v,today()),rows=repairEntries(plans,v.id,p.part),current=rows.find(r=>r.planId===activePlan.id&&r.current);
+  const activePlan=findPartPlan(plans,v.id,p.part)||p,d=maintenanceDue(activePlan,v,today()),rows=sortRepairEntries(repairEntries(plans,v.id,p.part),partSort),current=rows.find(r=>r.planId===activePlan.id&&r.current);
   dialog(h(activePlan.part),'<p class="repair-dialog-vehicle">'+h(v.name)+'</p>'+
    '<div class="part-match maintenance-detail-summary"><div><strong>Hạn thay tiếp theo</strong><span>Chu kỳ: '+h(cycleText(activePlan))+'</span><span>'+h(d.date?fmtDate(d.date):"Không đặt ngày")+' · '+(d.km==null?"Không đặt km":km(d.km))+'</span></div><button type="button" class="primary" data-car="replace" data-id="'+h(activePlan.id)+'">Ghi đã thay</button></div>'+
-   '<div class="repair-detail-heading"><h3>Lịch sử thay thế ('+rows.length+')</h3><button type="button" class="link-btn" data-car="editPlan" data-id="'+h(activePlan.id)+'">Sửa cấu hình</button></div><div class="repair-list repair-dialog-list">'+historyRows(rows,"part",current)+'</div>',false,true);
+   '<div class="repair-detail-heading"><h3>Lịch sử thay thế ('+rows.length+')</h3><button type="button" class="link-btn" data-car="editPlan" data-id="'+h(activePlan.id)+'">Sửa cấu hình</button></div><div class="repair-sort-row">'+sortSelect("partHistorySort",partSort)+'</div><div class="repair-list repair-dialog-list" id="partHistoryRows">'+historyRows(rows,"part",current)+'</div>',false,true);
   root.querySelector("#carDialog").classList.add("repair-detail-dialog");
   editing={kind:"details",old:activePlan};
  }
@@ -79,8 +80,29 @@ export function mountVehicles(root,{cloud,today,toast,fmtDate,onWidgetChange,ope
   if(!p)return;const r=repairLedger(p)[index];if(!r)return toast("Không tìm thấy lần thay.",true);
   const v=vehicles.find(v=>v.id===p.vehicle_id);
   dialog("Sửa lần thay: "+h(p.part),'<p class="repair-dialog-vehicle">'+h(v?.name||"")+'</p><div class="fields">'+fld("repair_date","Ngày thay",r.date,'required type="date" max="'+today()+'"')+fld("repair_km","Km lúc thay",r.km,'required type="number" min="0" max="10000000" step="1" inputmode="numeric"')+'</div>'+
-   priceField(r.price)+'<div class="field"><label for="notes">Ghi chú lần thay</label><textarea id="notes" name="notes" maxlength="2000">'+h(r.notes??"")+'</textarea></div><p class="more-info">Chỉ cập nhật lần thay này. Hạn tiếp theo được tính lại từ lần thay gần nhất; công-tơ-mét không tự giảm.</p>');
+   priceField(r.price)+'<div class="field"><label for="notes">Ghi chú lần thay</label><textarea id="notes" name="notes" maxlength="2000">'+h(r.notes??"")+'</textarea></div><p class="more-info">Chỉ cập nhật lần thay này. Hạn tiếp theo được tính lại từ lần thay gần nhất; công-tơ-mét không tự giảm.</p>',true);
   editing={kind:"history",old:p,index,from};
+ }
+ function ensureLocalFresh(){
+  if(remote)return;
+  const fresh=JSON.parse(localStorage.getItem(LOCAL)||"{}");
+  if(JSON.stringify(fresh.plans)!==JSON.stringify(plans)||JSON.stringify(fresh.vehicles)!==JSON.stringify(vehicles))throw Error("Dữ liệu trên thiết bị đã thay đổi. Hủy và đồng bộ lại trước khi sửa hoặc xóa.");
+ }
+ async function removeHistory(){
+  const {old,index,from}=editing;let payload;
+  try{payload=deleteRepair(old,index)}catch(e){toast(e.message,true);return}
+  const record=repairLedger(old)[index];
+  const warning=payload?"Chỉ xóa lần thay này. Hạn tiếp theo được tính lại nếu cần.":"Đây là lần thay duy nhất trong bản ghi phụ tùng này. Xóa sẽ bỏ cả lịch và chu kỳ của bản ghi; nếu ghi lại phụ tùng này mà chưa có lịch khác, bạn cần nhập chu kỳ.";
+  if(!confirm("Xóa lần thay "+old.part+" ngày "+compactDate(record.date)+" · "+km(record.km)+"? "+warning+" Không thể hoàn tác."))return;
+  busy=true;root.querySelectorAll("#carDialog button").forEach(b=>b.disabled=true);
+  try{
+   ensureLocalFresh();
+   if(payload){const saved=await persist(PT,payload,old);put(PT,old,saved)}
+   else{if(remote)await cloud.tableDelete(PT,old.id,old.revision);setRows(vehicles,plans.filter(p=>p.id!==old.id))}
+   close();toast("Đã xóa lần thay.");render();
+   if(from==="part"){const p=findPartPlan(plans,old.vehicle_id,old.part);if(p)partDetails(p)}
+  }catch(e){toast(e.message,true);root.querySelectorAll("#carDialog button").forEach(b=>b.disabled=false)}
+  finally{busy=false}
  }
  function returnFromEditor(){
   const prev=editing;close();
@@ -196,12 +218,14 @@ export function mountVehicles(root,{cloud,today,toast,fmtDate,onWidgetChange,ope
   }catch(e){if(remote){close();await load();throw Error("Đã lưu "+count+"/"+prepared.operations.length+" nhóm phụ tùng. "+e.message+" Kiểm tra lại, nhập lại file sẽ bỏ qua dòng trùng.");}throw e}
  }
  root.addEventListener("input",e=>{if(e.target.id==="part")refreshPartMatch();else if(e.target.id==="historySearch"){historyQuery=e.target.value;historyLimit=20;showHistory()}});
- root.addEventListener("change",e=>{if(e.target.id==="vehicleFilter"||e.target.id==="historyVehicleFilter"){selected=e.target.value;historyLimit=20;root.querySelector("#vehicleFilter").value=selected;root.querySelector("#historyVehicleFilter").value=selected;showPlans();showHistory()}else if(e.target.id==="maintenanceFilter"){status=e.target.value;showPlans()}else if(e.target.id==="vehicle_id"||e.target.id==="part")refreshPartMatch();
+ root.addEventListener("change",e=>{if(e.target.id==="vehicleFilter"||e.target.id==="historyVehicleFilter"){selected=e.target.value;historyLimit=20;root.querySelector("#vehicleFilter").value=selected;root.querySelector("#historyVehicleFilter").value=selected;showPlans();showHistory()}else if(e.target.id==="historySort"){historySort=e.target.value;historyLimit=20;showHistory()}
+  else if(e.target.id==="partHistorySort"&&editing?.kind==="details"){partSort=e.target.value;const p=editing.old,rows=sortRepairEntries(repairEntries(plans,p.vehicle_id,p.part),partSort),current=rows.find(r=>r.planId===p.id&&r.current);root.querySelector("#partHistoryRows").innerHTML=historyRows(rows,"part",current)}
+  else if(e.target.id==="maintenanceFilter"){status=e.target.value;showPlans()}else if(e.target.id==="vehicle_id"||e.target.id==="part")refreshPartMatch();
   else if(e.target.id==="repairFile")loadExcelFile(e.target.files?.[0]);
   else if(e.target.id==="priceScale"||e.target.id==="excelSheet"){if(editing?.kind==="import"){editing.parsed=null;editing.prepared=null;editing.reading++;const form=root.querySelector("#carForm");form.querySelector("button[type=submit]").disabled=true;form.querySelector("#excelPreview").textContent="Bấm Đọc & xem trước để cập nhật."}}
   else if(e.target.hasAttribute("data-excel-map"))showImportImpact();
   else if(e.target.id==="confirmMigration"){const button=root.querySelector("#carForm button[type=submit]");button.disabled=!e.target.checked||!editing?.prepared?.operations.length}});
- root.addEventListener("click",async e=>{const b=e.target.closest("[data-car]");if(!b||busy)return;e.stopPropagation();const a=b.dataset.car,id=b.dataset.id;if(a==="reload"){await load();return}if(!ready)return;if(a==="newVehicle")vehicleEditor();else if(a==="editVehicle")vehicleEditor(vehicles.find(v=>v.id===id));else if(a==="viewVehicle"){selected=id;historyLimit=20;render();root.querySelector("#maintenanceHeading")?.scrollIntoView({behavior:"smooth",block:"start"})}else if(a==="newPlan")planEditor();else if(a==="importExcel")importExcel();else if(a==="exportExcel")exportExcel();else if(a==="readExcel")await parseExcel();else if(a==="excelTemplate"){try{downloadXlsx([EXCEL_HEADERS,["Dầu máy","XeSH_SaiGon",150000,"2026-10-01","Ví dụ, có thể xóa",10000,null,6,3000]],"Mau-nhap-bao-duong.xlsx");}catch(err){toast(err.message,true)}}else if(a==="partDetails")partDetails(plans.find(p=>p.id===id));else if(a==="editPlan")settingsEditor(plans.find(p=>p.id===id));else if(a==="editHistory")historyEditor(plans.find(p=>p.id===id),Number(b.dataset.index),b.dataset.from);else if(a==="moreHistory"){historyLimit+=20;showHistory()}else if(a==="replace")replacementEditor(plans.find(p=>p.id===id));else if(a==="cancel")returnFromEditor();else if(a==="delete"&&editing?.old){const {kind,old}=editing;if(kind==="vehicle"&&plans.some(p=>p.vehicle_id===old.id))return toast("Hãy xóa các lịch của xe trước.",true);if(!confirm(kind==="vehicle"?"Xóa xe này? Không thể hoàn tác.":"Xóa phụ tùng cùng toàn bộ lịch sử trong bản ghi này? Không thể hoàn tác."))return;busy=true;try{if(remote)await cloud.tableDelete(kind==="vehicle"?VT:PT,old.id,old.revision);setRows(kind==="vehicle"?vehicles.filter(v=>v.id!==old.id):vehicles,kind==="vehicle"?plans:plans.filter(p=>p.id!==old.id));close();toast("Đã xóa.");render()}catch(err){toast(err.message,true)}finally{busy=false}}});
+ root.addEventListener("click",async e=>{const b=e.target.closest("[data-car]");if(!b||busy)return;e.stopPropagation();const a=b.dataset.car,id=b.dataset.id;if(a==="reload"){await load();return}if(!ready)return;if(a==="newVehicle")vehicleEditor();else if(a==="editVehicle")vehicleEditor(vehicles.find(v=>v.id===id));else if(a==="viewVehicle"){selected=id;historyLimit=20;render();root.querySelector("#maintenanceHeading")?.scrollIntoView({behavior:"smooth",block:"start"})}else if(a==="newPlan")planEditor();else if(a==="importExcel")importExcel();else if(a==="exportExcel")exportExcel();else if(a==="readExcel")await parseExcel();else if(a==="excelTemplate"){try{downloadXlsx([EXCEL_HEADERS,["Dầu máy","XeSH_SaiGon",150000,"2026-10-01","Ví dụ, có thể xóa",10000,null,6,3000]],"Mau-nhap-bao-duong.xlsx");}catch(err){toast(err.message,true)}}else if(a==="partDetails")partDetails(plans.find(p=>p.id===id));else if(a==="editPlan")settingsEditor(plans.find(p=>p.id===id));else if(a==="editHistory")historyEditor(plans.find(p=>p.id===id),Number(b.dataset.index),b.dataset.from);else if(a==="moreHistory"){historyLimit+=20;showHistory()}else if(a==="replace")replacementEditor(plans.find(p=>p.id===id));else if(a==="cancel")returnFromEditor();else if(a==="delete"&&editing?.kind==="history"){await removeHistory()}else if(a==="delete"&&editing?.old){const {kind,old}=editing;if(kind==="vehicle"&&plans.some(p=>p.vehicle_id===old.id))return toast("Hãy xóa các lịch của xe trước.",true);if(!confirm(kind==="vehicle"?"Xóa xe này? Không thể hoàn tác.":"Xóa phụ tùng cùng toàn bộ lịch sử trong bản ghi này? Không thể hoàn tác."))return;busy=true;try{if(remote)await cloud.tableDelete(kind==="vehicle"?VT:PT,old.id,old.revision);setRows(kind==="vehicle"?vehicles.filter(v=>v.id!==old.id):vehicles,kind==="vehicle"?plans:plans.filter(p=>p.id!==old.id));close();toast("Đã xóa.");render()}catch(err){toast(err.message,true)}finally{busy=false}}});
  root.addEventListener("submit",async e=>{
   if(e.target.id!=="carForm")return;e.preventDefault();e.stopPropagation();if(busy||!editing)return;
   let data=Object.fromEntries(new FormData(e.target)),{kind,old,index,from}=editing,odoUpdated=false;busy=true;e.target.querySelectorAll("button").forEach(b=>b.disabled=true);
@@ -230,7 +254,7 @@ export function mountVehicles(root,{cloud,today,toast,fmtDate,onWidgetChange,ope
     const odo=Number(enteredKm);
     nextVehicle=Number.isInteger(odo)&&odo>Number(v.odometer)&&odo<=10000000?{...v,odometer:odo}:v;
     if(kind==="history"){
-     if(!remote){const fresh=JSON.parse(localStorage.getItem(LOCAL)||"{}");if(JSON.stringify(fresh.plans)!==JSON.stringify(plans)||JSON.stringify(fresh.vehicles)!==JSON.stringify(vehicles))throw Error("Dữ liệu trên thiết bị đã thay đổi. Hủy và đồng bộ lại trước khi sửa.");}
+     ensureLocalFresh();
      payload=editRepair(old,index,{date:data.repair_date,km:enteredKm,price:data.price,notes:data.notes},today(),nextVehicle);
     }else if(isReplacement){
      payload=replacementWithPrice(old,kind==="replace"?data.replace_date:data.last_date,enteredKm,data.price,today(),nextVehicle,data.notes);

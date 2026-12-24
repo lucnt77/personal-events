@@ -1,0 +1,38 @@
+SỔ SỰ KIỆN v3.11.0 — NÂNG CẤP TỪ v3.10.0
+Version code: 3110. Package: vn.sosukien.mobile.
+
+Nếu đã cài bản v3.10 ký bằng khóa cố định:
+1. Giải nén SoSuKien-v3.11-source.zip vào repository GitHub hiện tại.
+   Giữ thư mục .git, khóa ký và hai Secrets SSK_KEYSTORE_B64,
+   SSK_KEYSTORE_PASSWORD hiện có. Xóa ZIP source v3.10 cũ trong dist.
+   Không chạy lại script tạo khóa nếu đã có khóa ký.
+2. Không cần cập nhật database Supabase hoặc chạy SQL mới.
+3. git add .
+   git commit -m "Upgrade v3.11 repair history and personal dashboard"
+   git push origin main
+4. GitHub Actions > Deploy GitHub Pages. Đợi workflow thành công,
+   kiểm tra artifact SoSuKien-Android-Signed và feed updates/latest.json.
+5. Mở Sổ Sự Kiện bản v3.10; app sẽ hỏi cập nhật online.
+   Hoặc vào Cài đặt > Cập nhật ứng dụng > Kiểm tra cập nhật.
+   Chọn cập nhật, xác nhận trình cài đặt Android. Không gỡ app.
+   Nếu Android yêu cầu quyền cài từ nguồn này, cấp quyền cho Sổ Sự Kiện.
+   Khi cùng package/chữ ký, dữ liệu thiết bị và phiên đăng nhập được giữ.
+
+Nếu chưa có v3.10 ký cố định:
+Xem HUONG-DAN-ANDROID-v3.10.txt để thiết lập khóa ký lần đầu.
+Nếu APK cũ có chữ ký debug khác, cần đồng bộ/sao lưu rồi gỡ đúng một lần
+trước khi cài bản ký cố định. Từ đó dùng mãi cùng khóa, không tạo lại.
+
+Tính năng v3.11:
+- Bảo dưỡng xe > lịch sử: sắp xếp ngày mới/cũ, km cao/thấp; chọn dòng để
+  sửa hoặc xóa. Chi tiết từng phụ tùng cũng có sắp xếp.
+- Sau khi xóa, mốc thay gần nhất tự tính lại từ lịch sử còn lại, giữ km
+  công-tơ-mét. Xóa lần duy nhất sẽ hỏi xác nhận bỏ cả lịch/chu kỳ phụ tùng.
+- Tổng quan > Tùy chỉnh tổng quan: chọn nội dung, bấm Lưu. Tùy chọn
+  riêng cho mỗi tài khoản trên thiết bị, không đồng bộ giữa thiết bị.
+- Chạm nền ngoài popup để đóng/hủy; không bỏ ngang tác vụ đang lưu.
+- Back trong APK: đóng popup/menu, về Tổng quan, rồi hỏi có muốn thoát.
+- Đám cưới qua ngày hiển thị thời gian đã cưới theo năm/tháng/ngày.
+
+Kiểm thử web với dữ liệu mẫu và 91 bài kiểm thử JavaScript/static đã đạt.
+Cần xác nhận build và thao tác Back/OTA trên Android thực tế.
