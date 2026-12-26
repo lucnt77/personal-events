@@ -6,6 +6,7 @@ import {STOP_TYPES,EXPENSE_TYPES,TRIP_LIMITS,money,newId,tripInfo,tripDefaults,t
 import {mountTravelMap} from "./travel-map.js";
 import {AI_MODES,AI_MAX_PROMPT,planContext,proposal,applyProposal,parsePlanJSON,copyPrompt} from "./travel-ai-core.js";
 import {requestTravelPlan} from "./travel-ai.js";
+import {openImportDialog} from "./travel-import-ui.js";
 
 const statusNames={planned:"Sắp đi",active:"Đang đi",finished:"Đã kết thúc"};
 const icons={food:"🍜",sight:"📍",stay:"🏨",transport:"🚗",shopping:"🛍",activity:"🎟",other:"•"};
@@ -63,7 +64,7 @@ export function mountTravel(root,{cloud,today,toast,onDirty=()=>{},onCalendar=()
  function daySelect(t){const days=[...new Set(t.stops.map(s=>s.date))].sort();return '<select id="tripDay" aria-label="Chọn ngày">'+opt("all","Tất cả ngày",day==="all")+days.map(d=>opt(d,"Ngày "+(dayDiff(d,t.start)+1)+" · "+fmt(d),day===d)).join("")+'</select>'}
  function timeline(t){
  const list=shownStops(t),days=[...new Set(list.map(s=>s.date))];
- return '<div class="trip-section-head"><div><h2>Lịch trình từng ngày</h2><p>'+t.stops.length+' hoạt động · '+t.stops.filter(s=>s.visited).length+' đã check-in</p></div><div class="trip-actions">'+daySelect(t)+action("＋ Hoạt động","new-stop")+action("✦ AI lập lịch","ai-plan","","primary")+'</div></div>'+(days.length?days.map(d=>{const entries=list.filter(s=>s.date===d);return '<section class="trip-day"><div class="trip-day-heading"><div><span>Ngày '+(dayDiff(d,t.start)+1)+'</span><strong>'+fmt(d)+'</strong></div><small>'+entries.filter(s=>s.visited).length+'/'+entries.length+' đã ghé</small></div><div class="trip-timeline">'+entries.map(s=>stopCard(s,t)).join("")+'</div></section>'}).join(""):empty("Chưa có hoạt động","Thêm quán ăn, khách sạn, vé tham quan, địa điểm check-in hoặc lịch di chuyển."));
+ return '<div class="trip-section-head"><div><h2>Lịch trình từng ngày</h2><p>'+t.stops.length+' hoạt động · '+t.stops.filter(s=>s.visited).length+' đã check-in</p></div><div class="trip-actions">'+daySelect(t)+action("＋ Hoạt động","new-stop")+action("Nhập lịch trình","smart-import")+action("✦ AI lập lịch","ai-plan","","primary")+'</div></div>'+(days.length?days.map(d=>{const entries=list.filter(s=>s.date===d);return '<section class="trip-day"><div class="trip-day-heading"><div><span>Ngày '+(dayDiff(d,t.start)+1)+'</span><strong>'+fmt(d)+'</strong></div><small>'+entries.filter(s=>s.visited).length+'/'+entries.length+' đã ghé</small></div><div class="trip-timeline">'+entries.map(s=>stopCard(s,t)).join("")+'</div></section>'}).join(""):empty("Chưa có hoạt động","Thêm quán ăn, khách sạn, vé tham quan, địa điểm check-in hoặc lịch di chuyển."));
  }
  function stopCard(s,t){
   const es=t.expenses.filter(e=>e.stopId===s.id),total=es.reduce((n,e)=>n+e.amount,0);
@@ -107,7 +108,11 @@ export function mountTravel(root,{cloud,today,toast,onDirty=()=>{},onCalendar=()
   const saved=old?await cloud.tableUpdate(HUB,old.id,old.revision,{data},archive):await cloud.tableInsert(HUB,{kind:"trip",data});
   if(!connected())return;rows=[...rows.filter(r=>r.id!==saved.id),saved];active=saved.id;remember();toast(cloud.sync.error?"Đã lưu cục bộ, đồng bộ bị dừng: "+cloud.sync.error:cloud.sync.pending?"Đã lưu trên thiết bị, chờ đồng bộ.":"Đã lưu chuyến đi.");
  }
- function aiEditor(){
+ function importEditor(){
+  if(modal?.open||busy||!row())return;const original=row(),base=structuredClone(original.data),snapshot=JSON.stringify(base);
+  modal=openImportDialog(root,{trip:base,cloud,isCurrent:()=>connected()&&row()?.id===original.id&&Number(row()?.revision)===Number(original.revision)&&JSON.stringify(trip())===snapshot,onSave:async next=>{busy=true;onDirty(true);try{await saveTrip(next,true)}finally{busy=false;onDirty(false)}},onSaved:()=>{day="all";tab="timeline";if(connected())render()},onAI:text=>aiEditor(text),onClose:d=>{if(modal===d)modal=null}});
+ }
+ function aiEditor(prefill=""){
   if(modal?.open||busy||!row())return;
   const baseRow=row(),base=structuredClone(baseRow.data),initialDay=day==="all"?null:day,baseJson=JSON.stringify(base);
   const d=document.createElement("dialog");d.className="trip-dialog trip-ai-dialog";
@@ -135,6 +140,7 @@ export function mountTravel(root,{cloud,today,toast,onDirty=()=>{},onCalendar=()
   d.addEventListener("close",()=>{controller?.abort();if(modal===d)modal=null;d.remove()},{once:true});
   const placeholders={outline:"Ví dụ: Đà Lạt 3 ngày 2 đêm, ưu tiên quán cà phê đẹp và ẩm thực địa phương, đi ít điểm.",detail:"Ví dụ: Lập lịch từng ngày có khung giờ, ăn sáng, tham quan, nghỉ trưa, ăn tối, di chuyển hợp lý.",import:"Dán nguyên văn lịch trình đã có (ngày, giờ, địa điểm, ghi chú).",edit:"Ví dụ: Hãy sửa lịch trình ngày 30/12/2026 buổi sáng đi chơi công viên thành đi ăn sáng."};
   mode.addEventListener("change",()=>{prompt.placeholder=placeholders[mode.value];invalidate()});prompt.placeholder=placeholders[mode.value];if(mode.value==="outline"&&base.destination)prompt.value="Hãy tạo sườn lịch trình cho "+base.destination+". Ưu tiên ăn uống, tham quan và thời gian nghỉ hợp lý.";
+  if(prefill){mode.value="import";prompt.placeholder=placeholders.import;prompt.value=prefill;start.value=base.start;end.value=base.end;}
   for(const el of [start,end,prompt])el.addEventListener("input",invalidate);
   d.querySelectorAll("[data-ai-example]").forEach(b=>b.onclick=()=>{mode.value=b.dataset.aiExample;prompt.placeholder=placeholders[mode.value];if(mode.value==="outline"||mode.value==="detail")prompt.value=(mode.value==="outline"?"Hãy tạo sườn lịch trình ":"Hãy viết lịch trình chi tiết theo giờ ")+(base.destination?"cho "+base.destination+".":"cho chuyến đi này.")+" Sắp xếp thời gian hợp lý, có ăn uống, tham quan và nghỉ ngơi.";else prompt.value="";invalidate();prompt.focus()});
   generate.onclick=async()=>{
@@ -191,6 +197,7 @@ export function mountTravel(root,{cloud,today,toast,onDirty=()=>{},onCalendar=()
    if(a==="calendar")return onCalendar(t);
    if(a==="edit-trip")return tripEditor(true);
    if(a==="ai-plan")return aiEditor();
+   if(a==="smart-import")return importEditor();
    if(a==="new-stop")return stopEditor(null);
    if(a==="edit-stop")return stopEditor(t.stops.find(s=>s.id===id));
    if(a==="visit")return quickSave({...t,stops:t.stops.map(s=>s.id===id?{...s,visited:!s.visited}:s)});

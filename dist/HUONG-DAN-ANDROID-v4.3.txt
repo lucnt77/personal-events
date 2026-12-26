@@ -1,0 +1,12 @@
+SỔ SỰ KIỆN v4.3.0 — SMART IMPORT
+versionCode 4300 | applicationId vn.sosukien.mobile | Java 17
+- Dùng project Supabase cũ, giữ migration v4.1 đã chạy, không migration mới.
+- Xem HUONG-DAN-NHAP-v4.3.txt để thêm Edge Function import-travel-sheet.
+- Giữ plan-travel của v4.2 và scan-wedding, khóa ký APK và GitHub Secrets.
+- Giải nén SoSuKien-v4.3-source.zip vào repo hiện tại; giữ .git; xóa ZIP bản cũ.
+  git add .
+  git commit -m "feat: smart itinerary import v4.3"
+  git push origin main
+- Chờ workflow build APK và Deploy Pages; kiểm tra updates/latest.json
+  versionCode 4300. Cài đặt > Kiểm tra cập nhật; không gỡ APK cũ.
+- Test file Excel/CSV, đọc PDF/Word/ảnh và link Google trên máy thật.

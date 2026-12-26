@@ -1,3 +1,6 @@
+CẬP NHẬT v4.3.0 — SMART IMPORT
+Xem HUONG-DAN-NHAP-v4.3.txt; thêm Edge Function import-travel-sheet nếu muốn đọc link Google Sheets. File Excel/Word/PDF/ảnh/văn bản đọc tại thiết bị. Không migration mới.
+
 CẬP NHẬT v4.2.0 — AI LẬP LỊCH DU LỊCH
 Không cần migration mới nếu đã chạy v4.1. Triển khai Edge Function plan-travel theo HUONG-DAN-AI-v4.2.txt. Hướng dẫn APK: HUONG-DAN-ANDROID-v4.2.txt.
 

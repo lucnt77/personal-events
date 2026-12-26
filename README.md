@@ -1,3 +1,6 @@
+## v4.3.0 – Smart Import
+Google Sheets link import (publicly downloadable tab, new Supabase Edge Function `import-travel-sheet` with Auth + allowlist), local XLSX multi-sheet, CSV/TSV, DOCX, PDF text, OCR, TXT/MD, manual mapping and AI fallback. Validates dates, duplicate rows, maps and estimated expenses, archives prior trip on save. No database change. See `dist/HUONG-DAN-NHAP-v4.3.txt`. Bundles PDF.js 5.6.205 (Apache 2.0 license included), for text extraction; scanned PDFs require page images.
+
 ## v4.2.0 – AI Travel Planner
 - New authenticated Groq Edge Function `supabase/functions/plan-travel/index.ts`; existing Groq key and authorized User IDs can be reused.
 - AI outline, detailed plan, paste itinerary, natural-language edits; validate and individually confirm before atomic saving with archive. No AI access to expenses, members or other modules.

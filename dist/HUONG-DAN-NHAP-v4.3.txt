@@ -1,0 +1,57 @@
+SỔ SỰ KIỆN v4.3.0 — SMART IMPORT
+
+1. ĐỌC LINK GOOGLE SHEETS (thiết lập một lần)
+- Mở Supabase Dashboard > Edge Functions > Deploy a new function > Via Editor.
+- Tên chính xác: import-travel-sheet.
+- Dán toàn bộ supabase/functions/import-travel-sheet/index.ts
+  hoặc dist/import-travel-sheet-v4.3.ts.txt, rồi Deploy.
+- Nếu đã dùng AI v4.2/AI thiệp: dùng lại TRAVEL_AI_ALLOWED_USER_IDS hoặc
+  OCR_ALLOWED_USER_IDS. Có thể dùng TRAVEL_IMPORT_ALLOWED_USER_IDS cho
+  danh sách riêng (UUID tài khoản, nhiều UUID phân cách dấu phẩy).
+- Không cần API key Google hoặc Groq cho đọc bảng. Hàm kiểm tra Supabase Auth
+  và UUID allowlist trước khi gọi Google; chỉ tải CSV từ Google Sheets.
+- Giữ function plan-travel và scan-wedding. Với lỗi JWT gateway do ký mới,
+  chỉ tắt Verify JWT riêng cho import-travel-sheet nếu cần; handler vẫn
+  tự xác minh người dùng và allowlist.
+- Không thay đổi quyền chia sẻ bảng riêng tư. Link chỉ đọc được bảng cho phép
+  tải xuống không cần Google login. Với bảng của bạn chưa mở quyền công khai,
+  mở trong Google Sheets bằng tài khoản của bạn > File > Download > XLSX.
+- Vào Sổ du lịch, chọn chuyến đi, Lịch trình > Nhập lịch trình > Google Sheets.
+  Dán URL dạng https://docs.google.com/spreadsheets/d/ID/edit?gid=0#gid=0.
+  Bấm Đọc Google Sheets; đúng tab gid. Link /d/e/... publish không hỗ trợ.
+  Bảng tối đa 500 KB và 2.000 dòng, 100 cột. Chỉ đọc snapshot, không đồng bộ live.
+
+2. NHẬP FILE / BẢNG
+- Chọn Tải file: XLSX nhiều sheet (chọn sheet), CSV/TSV, DOCX, PDF có lớp chữ,
+  TXT/MD, ảnh JPG/PNG/WebP. Không hỗ trợ XLS/DOC cũ, file mã hóa.
+- PDF tối đa 12 MB / 30 trang; dùng PDF.js cục bộ đọc chữ, không OCR PDF scan
+  tự động. Ảnh dùng Tesseract OCR cục bộ. Để đọc PDF scan, xuất từng trang
+  thành JPG/PNG. Hình ảnh phải rõ chữ; OCR có thể nhầm.
+- File Word chỉ đọc nội dung đoạn và bảng trong document.xml; không đọc ảnh,
+  header/footer, link ngầm. Excel dùng giá trị ô; không chạy công thức,
+  ô chứa công thức bị bỏ qua, tải CSV hoặc dán Values nếu muốn kết quả.
+- Bảng tự ghép tiêu đề phổ biến (Ngày, Giờ, Hoạt động, Danh mục, Địa chỉ,
+  Google Maps, Chi phí dự kiến, Ghi chú). Có thể chọn hàng tiêu đề và ghép lại.
+  Dòng ngày trống kế tiếp sử dụng ngày phía trên; ngày thiếu năm được chọn
+  theo phạm vi chuyến đi nếu duy nhất; Ngày 1 tính từ ngày đi.
+  Ngày ngoài chuyến không được nhập. Giờ dạng khoảng lấy giờ đầu và ghi
+  nguyên khung giờ trong ghi chú. Chỉ Link Maps HTTPS hợp lệ được lưu.
+  Giá tiền chỉ nhập chi phí dự kiến, không phát sinh giao dịch thực chi.
+- Chọn phạm vi (tối đa 500 dòng/lần), Xem trước nhập, bỏ chọn mục không muốn.
+  Các dòng lỗi và trùng tên/ngày/giờ được liệt kê; không ghi đè lịch cũ.
+  Có thể sửa bảng nguồn, nhập lại. Tối đa 200 hoạt động/chuyến và 250 KB.
+- Lưu giữ bản trước trong Thùng rác theo revision v4.0, dùng cơ chế đồng bộ
+  hiện tại. File đọc cục bộ, chỉ lưu hoạt động đã chọn.
+
+3. BẢNG PHỨC TẠP / TÀI LIỆU VĂN BẢN
+- Với bảng bố cục ngày/giờ nhiều hàng hoặc giao nhau, chọn Nhờ AI đọc bảng.
+- Word/PDF/ảnh/TXT: kiểm tra văn bản trích xuất, chỉnh hoặc bôi đen một đoạn
+  rồi chọn Nhờ AI lập lịch từ văn bản. Đoạn + yêu cầu tối đa 8.000 ký tự.
+- AI v4.2 dùng plan-travel và Groq đã có; cần đồng ý gửi dữ liệu tới Groq.
+  Không gửi file gốc. AI tạo tên/ngày/giờ/danh mục/địa chỉ/ghi chú; link và
+  dự kiến trong nhánh AI được giữ ở ghi chú để xác minh, không tự bóc thành
+  trường tài chính. Nhánh ghép cột nhập trực tiếp Maps + dự kiến.
+- Nếu chưa bật Groq, dùng Sao chép prompt / Nhập JSON như v4.2.
+- Excel, CSV và Word có thể nhập offline khi đã tải/app đã đồng bộ;
+  OCR/PDF trên web cần các tài nguyên được tải trước; link Google và AI
+  trực tiếp cần Internet. Không có migration SQL mới nếu v4.1 đã chạy.
