@@ -1,0 +1,64 @@
+SỔ SỰ KIỆN v4.4.0 — SMART ROUTE & LỊCH TRÌNH GỌN
+
+1. Thiết lập một lần (chỉ tính tuyến/tra cứu online cần API)
+- Mở https://account.heigit.org/ đăng ký/đăng nhập, chọn Standard và tạo API key của openrouteservice. Gói miễn phí có giới hạn quota; xem hạn mức hiện tại ngay trong dashboard. Không cần Google Cloud billing.
+- Vào Supabase Dashboard của project đang dùng > Edge Functions > Secrets.
+  Thêm ORS_API_KEY = key HeiGIT (bí mật). KHÔNG dán key vào JS, GitHub Pages, APK hay chat.
+- Quyền tài khoản: dùng lại TRAVEL_AI_ALLOWED_USER_IDS hoặc OCR_ALLOWED_USER_IDS (UUID phân cách dấu phẩy); hoặc đặt TRAVEL_ROUTE_ALLOWED_USER_IDS riêng.
+- Edge Functions > Deploy a new function > Via Editor, đặt tên travel-route.
+  Dán toàn bộ supabase/functions/travel-route/index.ts
+  (hoặc file dist/travel-route-v4.4.ts.txt), Deploy.
+- Nếu gặp 401 do gateway JWT mới, chỉ tắt Verify JWT của travel-route nếu
+  cần; handler tự xác thực access token bằng Supabase Auth và kiểm tra UUID allowlist.
+- Không cần migration SQL mới. Giữ Edge Functions khác như import-travel-sheet,
+  plan-travel, scan-wedding và signing/OTA như cũ.
+- Nếu không triển khai Edge Function, vẫn dùng lịch trình gọn, ghim theo tọa độ,
+  mở Google Maps/chỉ đường từng chặng. Không có số phút cho tuyến chưa tính.
+
+2. Tính đường đi theo ngày
+- Sổ du lịch > chi tiết chuyến đi > Lịch trình > Tính tuyến ở từng ngày.
+  Hoặc tab Bản đồ > chọn ngày, phương tiện (ô tô/đi bộ/xe đạp), dự phòng (mặc định 10 phút).
+- Chỉ tra cứu điểm công cộng; không gửi nhà riêng/GPS cá nhân. Chọn ô đồng ý và bấm
+  Tìm vị trí & tính tuyến. Tọa độ lưu sẵn hoặc pin từ link dài được dùng ngay.
+  Link chia sẻ maps.app.goo.gl hoặc goo.gl/maps được giải redirect phía server; chỉ
+  theo redirect cho phép. Link chỉ có tâm camera @lat,lon không được coi là tọa độ ghim.
+  Nếu không lấy được pin, công cụ tìm bằng tên/địa chỉ (Pelias/OSM); chọn đúng
+  kết quả, hoặc mở Maps rồi sao chép tọa độ ghim vào ô Đổi tọa độ / tìm lại.
+  Một số quán nhỏ/link CID/place ID/redirect yêu cầu Google login có thể không tìm được.
+- Sau khi mọi điểm có tọa độ, bấm Tính tuyến. Dữ liệu đường thực tế từ HeiGIT,
+  hiện tuyến màu xanh có số thứ tự và mũi tên, số km/phút từng chặng.
+  Tối đa 20 điểm/ngày. Tải nền OSM khi đồng ý; ghim vẫn nhìn được khi chưa tải nền.
+- Giờ hoạt động là giờ dự kiến đến. Giờ đề xuất xuất phát = giờ đến điểm tiếp theo
+  trừ thời gian chạy (làm tròn lên phút) và dự phòng. Không tự sửa giờ. Nếu
+  giờ xuất phát trước giờ tới điểm trước thì cảnh báo thiếu thời gian. Không
+  tính thời gian ăn uống/tham quan; khoảng trống giữa giờ tới và giờ đi là thời
+  gian dành cho hoạt động. Nếu thiếu giờ đến, chưa đề xuất được giờ xuất phát.
+- Dịch vụ không cung cấp dữ liệu traffic thời gian thực, tuyến xe máy chuyên
+  biệt hoặc giao thông công cộng. Ô tô chỉ tham khảo cho xe máy. Kiểm tra Maps
+  trước khi đi, bổ sung dự phòng cho đường đèo, cấm đường, tắc đường.
+- Với >=3 điểm, tra ma trận thời gian để cảnh báo vòng thêm qua điểm giữa
+  (tối thiểu 10 phút và 35% so với bỏ qua điểm giữa). Có thể là ghé có chủ đích.
+  >=4 điểm: thử đảo các nhóm điểm ở giữa, giữ cố định điểm đầu/cuối và điểm
+  đã check-in, đánh giá hoặc có khoản chi. Gợi ý nếu tiết kiệm >=5 phút và >=10%.
+  Đây là heuristic, không bảo đảm tối ưu toàn cục. Bạn có thể chỉnh thủ công;
+  chỉ áp dụng thứ tự/giờ mới khi xác nhận, mọi giờ có sẵn khác nhau, không
+  thay đổi mục đã khóa. Lịch đặt chỗ, giờ mở cửa phải tự kiểm tra.
+- Kết quả tuyến & lựa chọn chưa lưu được giữ trong phiên Sổ du lịch, không
+  đồng bộ đường đi lên Supabase. Chọn Lưu tọa độ đã chọn nếu muốn đồng bộ
+  ghim; giữ nguyên chi phí và ngày giờ. Khi thay ngày giờ/link/địa điểm/phương tiện,
+  tuyến cũ không dùng lại nếu khác chữ ký. Mất Internet vẫn xem lịch trình;
+  không tạo số km/phút giả khi không tra được tuyến.
+- Đóng/mở chi tiết bằng ⋯; nhấn tên để sửa, ✓ check-in; mở chi phí và link Maps
+  trong phần mở rộng. Lọc ngày để xem gọn. Số liệu chặng ở lịch trình sau khi
+  tính tuyến trong phiên hiện tại. Giờ dự phòng điều chỉnh trong Bản đồ.
+
+3. Quyền riêng tư
+- Auth + allowlist đặt ở Edge Function. Chỉ gửi link rút gọn đến Google để giải redirect;
+  chỉ gửi tên/địa chỉ công cộng đến geocoder và tọa độ/phương tiện tới routing.
+  Không gửi tài khoản, chi phí, thành viên, ghi chú, ngày giờ hay password tới HeiGIT.
+  Không gửi ORS_API_KEY trong APK/site, không log nội dung upstream, không chuyển
+  JWT Supabase đến Google/HeiGIT. Tuân thủ điều khoản nhà cung cấp, không nhập
+  thông tin riêng tư vào tìm kiếm. Tuyến là dữ liệu CC BY-SA 4.0 với ghi công
+  openrouteservice/HeiGIT & OpenStreetMap.
+- Hạn mức và chính sách: https://account.heigit.org/info/plans
+- Endpoint mới 2026: https://api.heigit.org/openrouteservice/v2 và /pelias/v1.

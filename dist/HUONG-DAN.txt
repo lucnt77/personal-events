@@ -1,3 +1,6 @@
+CẬP NHẬT v4.4.0 — SMART ROUTE
+Xem HUONG-DAN-BAN-DO-v4.4.txt và HUONG-DAN-ANDROID-v4.4.txt. Giữ Supabase và khóa ký cũ.
+
 CẬP NHẬT v4.3.0 — SMART IMPORT
 Xem HUONG-DAN-NHAP-v4.3.txt; thêm Edge Function import-travel-sheet nếu muốn đọc link Google Sheets. File Excel/Word/PDF/ảnh/văn bản đọc tại thiết bị. Không migration mới.
 

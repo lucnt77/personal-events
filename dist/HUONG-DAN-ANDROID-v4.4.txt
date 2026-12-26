@@ -1,0 +1,12 @@
+SỔ SỰ KIỆN v4.4.0 — SMART ROUTE
+versionCode 4400 | applicationId vn.sosukien.mobile | Java 17
+- Dùng project Supabase cũ, giữ migration v4.1 đã chạy, không migration mới.
+- Xem HUONG-DAN-BAN-DO-v4.4.txt để thêm Edge Function travel-route và ORS_API_KEY; giữ import-travel-sheet của v4.3.
+- Giữ plan-travel của v4.2 và scan-wedding, khóa ký APK và GitHub Secrets.
+- Giải nén SoSuKien-v4.4-source.zip vào repo hiện tại; giữ .git; xóa ZIP bản cũ.
+  git add .
+  git commit -m "feat: compact itinerary and smart road routes v4.4"
+  git push origin main
+- Chờ workflow build APK và Deploy Pages; kiểm tra updates/latest.json
+  versionCode 4400. Cài đặt > Kiểm tra cập nhật; không gỡ APK cũ.
+- Kiểm tra link Maps, ghim, tính tuyến, giờ dự phòng, đề xuất đổi thứ tự và nhập lịch trình trên máy thật.

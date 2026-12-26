@@ -1,3 +1,7 @@
+## v4.4.0 – Smart Route
+
+Lịch trình gọn, tuyến đường thực tế (HeiGIT), km/phút và giờ xuất phát đề xuất, cảnh báo đi vòng, so sánh thứ tự có xác nhận. Xem [hướng dẫn bản đồ](dist/HUONG-DAN-BAN-DO-v4.4.txt) và [Android/OTA](dist/HUONG-DAN-ANDROID-v4.4.txt). Cần một Edge Function mới và ORS API key; không đổi schema Supabase.
+
 ## v4.3.0 – Smart Import
 Google Sheets link import (publicly downloadable tab, new Supabase Edge Function `import-travel-sheet` with Auth + allowlist), local XLSX multi-sheet, CSV/TSV, DOCX, PDF text, OCR, TXT/MD, manual mapping and AI fallback. Validates dates, duplicate rows, maps and estimated expenses, archives prior trip on save. No database change. See `dist/HUONG-DAN-NHAP-v4.3.txt`. Bundles PDF.js 5.6.205 (Apache 2.0 license included), for text extraction; scanned PDFs require page images.
 
