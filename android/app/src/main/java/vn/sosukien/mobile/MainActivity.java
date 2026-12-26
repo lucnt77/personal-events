@@ -125,13 +125,17 @@ public final class MainActivity extends Activity {
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(true);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);settings.setSupportMultipleWindows(false);
         settings.setAllowFileAccessFromFileURLs(false);settings.setAllowUniversalAccessFromFileURLs(false);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        // Map tiles honor server cache headers. App assets and private API requests remain no-store.
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setUserAgentString(settings.getUserAgentString()+" SoSuKien/4.1.0");
         WebView.setWebContentsDebuggingEnabled(false);
         WebViewAssetLoader assetLoader=new WebViewAssetLoader.Builder().addPathHandler("/assets/",path->{
             if(path.contains(".."))return new WebResourceResponse("text/plain","UTF-8",null);
             try{
                 String mime=path.endsWith(".js")||path.endsWith(".mjs")?"text/javascript":path.endsWith(".wasm")?"application/wasm":path.endsWith(".webmanifest")||path.endsWith(".json")?"application/json":path.endsWith(".css")?"text/css":path.endsWith(".html")?"text/html":path.endsWith(".png")?"image/png":"application/octet-stream";
-                return new WebResourceResponse(mime,mime.startsWith("text/")||mime.equals("application/json")?"UTF-8":null,getAssets().open(path));
+                WebResourceResponse response=new WebResourceResponse(mime,mime.startsWith("text/")||mime.equals("application/json")?"UTF-8":null,getAssets().open(path));
+                response.setResponseHeaders(Collections.singletonMap("Cache-Control","no-store"));
+                return response;
             }catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",null);}
         }).build();
         web.setWebViewClient(new WebViewClient(){

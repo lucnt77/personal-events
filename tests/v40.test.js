@@ -56,5 +56,5 @@ test("asset/debt validation and month-end recurrence",()=>{
 test("migration adds fields without replacing data; server receipt and owner checks, stable OTA package",()=>{
  const sql=readFileSync(new URL("../supabase/migration-v4.0.sql",import.meta.url),"utf8");
  assert.match(sql,/add column if not exists revision/);assert.match(sql,/security invoker/);assert.match(sql,/user_id=caller/);assert.match(sql,/pg_advisory_xact_lock/);assert.match(sql,/personal_sync_receipts/);assert.match(sql,/personal_trash/);assert.doesNotMatch(sql,/drop table|truncate/i);
- const gradle=readFileSync(new URL("../android/app/build.gradle",import.meta.url),"utf8");assert.match(gradle,/versionCode 4000/);assert.match(gradle,/applicationId 'vn.sosukien.mobile'/);assert.match(gradle,/keyAlias 'ssk-release'/)
+ const gradle=readFileSync(new URL("../android/app/build.gradle",import.meta.url),"utf8");assert.ok(Number(gradle.match(/versionCode (\d+)/)[1])>=4000);assert.match(gradle,/applicationId 'vn.sosukien.mobile'/);assert.match(gradle,/keyAlias 'ssk-release'/)
 });

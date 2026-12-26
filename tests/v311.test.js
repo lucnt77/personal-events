@@ -93,5 +93,5 @@ test("wiring connects sort, deletion, dashboard preferences, and root Android ba
  const native=read("android/app/src/main/java/vn/sosukien/mobile/MainActivity.java");
  assert.match(native,/window\.SSKHandleBack/);assert.match(native,/setPositiveButton\("Đóng ứng dụng",\(d,i\)->finish\(\)\)/);assert.match(native,/if\(!"true"\.equals\(value\)\)confirmExit\(\)/);
  assert.match(read("android/app/src/main/AndroidManifest.xml"),/enableOnBackInvokedCallback="false"/);
- assert.match(read("android/app/build.gradle"),/versionCode 4000/);
+ assert.ok(Number(read("android/app/build.gradle").match(/versionCode (\d+)/)[1])>=4000);
 });

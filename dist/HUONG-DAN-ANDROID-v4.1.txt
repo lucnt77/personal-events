@@ -1,0 +1,55 @@
+SỔ SỰ KIỆN v4.1.0 — TRAVEL EDITION
+versionCode 4100 | applicationId vn.sosukien.mobile | Java 17
+
+1. SUPABASE
+- Nếu đã dùng v4.0, mở SQL Editor trong project hiện tại và chạy toàn bộ
+  migration-v4.1.sql một lần. Nếu chưa chạy v4.0, chạy migration-v4.0.sql trước.
+- Với project mới: dùng schema.sql hiện tại.
+- Migration v4.1 chỉ mở rộng kind của personal_hub_records và thêm RPC kiểm tra.
+  Không xóa/di chuyển bản ghi cũ; chính sách RLS, revision, backup giữ nguyên.
+
+2. GITHUB & OTA
+- Giải nén SoSuKien-v4.1-source.zip vào repository hiện tại. Giữ .git,
+  SSK_KEYSTORE_B64, SSK_KEYSTORE_PASSWORD, SUPABASE_URL và
+  SUPABASE_PUBLISHABLE_KEY. Xóa ZIP source cũ trong dist nếu còn.
+- git add .
+- git commit -m "feat: So Su Kien v4.1 travel planner"
+- git push origin main
+- Đợi Deploy GitHub Pages thành công; kiểm tra updates/latest.json có versionCode 4100.
+- Mở app cũ > Cài đặt > Kiểm tra cập nhật. Không gỡ APK hay tạo khóa ký khác.
+- Chọn cập nhật và xác nhận cài đè. Cùng package và chữ ký cũ sẽ giữ dữ liệu thiết bị.
+
+3. SỔ DU LỊCH
+- Tạo chuyến đi: tên, ngày đi/về, nơi đến, ngân sách. Thành viên mặc định "Tôi".
+- Tab Chuẩn bị: thêm thành viên và checklist. Đổi tên thành viên không làm mất giao dịch.
+- Tab Lịch trình: tạo từng hoạt động, giờ, loại, địa chỉ, Maps, tọa độ, đánh giá,
+  ghi chú, chi phí dự kiến và trạng thái đã đến. Nhấn Ghi chi ngay tại hoạt động.
+- Tab Chi tiêu: thêm nhiều khoản chi, chọn người trả và người chịu. Chia đều hoặc
+  nhập số tiền riêng; tổng phần chia phải bằng tổng tiền. Làm tròn theo VND nguyên.
+  Khoản chi trước/sau chuyến được phép (ví dụ vé đặt trước). Chỉ ghi tiền đã chi thực.
+- Tab Quyết toán: xem đã chi, phần chịu, đã chuyển/nhận, cần trả/nhận. Đề xuất
+  chuyển tiền không tự thanh toán; chọn Ghi đã chuyển rồi xác nhận số tiền.
+  Nếu sửa/xóa khoản chi, tính lại từ toàn bộ dữ liệu, kể cả khoản đã chuyển.
+- Tab Bản đồ: dán link Google Maps và nhập địa chỉ (hoặc tọa độ chính xác lat, lon).
+  Tải bản đồ OpenStreetMap khi muốn hiện ghim; cần Internet và dịch vụ bản đồ hoạt động.
+  Link rút gọn mở Maps nhưng không tự lấy tọa độ; nhập tọa độ thủ công từ Maps.
+  Không geocode, theo dõi GPS, hoặc tải bản đồ offline. Google Maps mở tuyến theo
+  thứ tự; chia nhiều chặng tối đa 5 địa điểm/chặng. Điểm thiếu địa chỉ/tọa độ cần bổ sung.
+- Thêm vào lịch: mở form sự kiện nhiều ngày, người dùng bấm lưu. Sự kiện lịch
+  được lưu riêng, thay đổi chuyến đi không tự chỉnh sửa sự kiện đã lưu.
+- Xuất CSV: lịch trình, khoản chi, chuyển tiền và quyết toán; mở được bằng Excel.
+  Sao chép quyết toán để gửi bạn bè; không chia sẻ quyền truy cập tài khoản.
+- Thùng rác: xóa cả chuyến lưu ảnh chụp bản ghi. Xóa từng hoạt động/chi phí/ghi
+  chuyển tiền/thành viên/checklist lưu phiên bản trước; chỉ khôi phục phiên bản
+  trước nếu revision của bản ghi không đổi. Xóa hoạt động không xóa tiền đã chi.
+- Offline: phải đăng nhập và đồng bộ + xác nhận migration lần đầu khi có mạng.
+  Giới hạn 30 người, 200 hoạt động, 500 khoản chi, 300 chuyển tiền, 100 việc và
+  250 KB/chuyến. Các sửa đổi giữ theo tài khoản và dùng queue của v4.0;
+  không ghi đè phiên bản máy chủ khi có xung đột. Sao lưu ZIP gồm cả chuyến đi.
+- Bản này dùng VND, một tài khoản quản trị chuyến đi; chưa cộng tác trực tiếp
+  đa tài khoản, chưa lưu ảnh chuyến đi. Bản đồ không tự gửi vị trí GPS.
+
+4. KIỂM THỬ
+- Chạy npm test. Kiểm thử tính toán và tương thích source.
+- SQL phải chạy trên Supabase của bạn; build APK bằng workflow đã ký trước đó.
+- Kiểm tra OTA và bản đồ trên Android thật.

@@ -57,7 +57,7 @@ export class Cloud {
   if(auth)await this.ensureSession();
   const h={apikey:this.config.key,"Content-Type":"application/json",...headers};
   if(auth)h.Authorization="Bearer "+this.session.access_token;
-  let response;try{response=await fetch(this.config.url+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)})}catch(err){throw new Error("Không thể kết nối Supabase. Kiểm tra Internet và Project URL.")}
+  let response;try{response=await fetch(this.config.url+path,{method,headers:h,cache:"no-store",body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)})}catch(err){throw new Error("Không thể kết nối Supabase. Kiểm tra Internet và Project URL.")}
   let data=null;try{data=await response.json()}catch{}
   if(!response.ok){
    if(auth&&response.status===401&&!retried){await this.refresh();return this.request(path,{method,body,auth,headers,retried:true})}
@@ -89,7 +89,7 @@ export class Cloud {
  eventPayload(event){if(this.rangeReady||!Object.hasOwn(event,"event_end_date"))return event;if(event.event_end_date!=null)throw new Error("Hãy chạy migration-v3.8.sql để lưu sự kiện nhiều ngày.");const {event_end_date,...rest}=event;return rest}
  invitationPath(path){if(typeof path!=="string"||!path.startsWith(this.user?.id+"/")||!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(path))throw new Error("Không có quyền truy cập thiệp.");return path.split("/").map(encodeURIComponent).join("/")}
  async storageRequest(path,{method="GET",body,type="application/json",raw=false,retried=false}={}){
-  await this.ensureSession();const res=await fetch(this.config.url+"/storage/v1/object/"+path,{method,headers:{apikey:this.config.key,Authorization:"Bearer "+this.session.access_token,"Content-Type":type,"x-upsert":"false"},body,signal:AbortSignal.timeout(30000)});
+  await this.ensureSession();const res=await fetch(this.config.url+"/storage/v1/object/"+path,{method,headers:{apikey:this.config.key,Authorization:"Bearer "+this.session.access_token,"Content-Type":type,"x-upsert":"false"},cache:"no-store",body,signal:AbortSignal.timeout(30000)});
   if(res.status===401&&!retried){await this.refresh();return this.storageRequest(path,{method,body,type,raw,retried:true})}
   if(!res.ok){let data;try{data=await res.json()}catch{}throw new Error(data?.message||data?.error||"Không thể truy cập Storage (HTTP "+res.status+").")}
   return raw?res.blob():null;
