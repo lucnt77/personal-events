@@ -1,3 +1,6 @@
+CẬP NHẬT v4.6.0 — TRAVEL LITE
+Xem HUONG-DAN-DU-LICH-v4.6.txt và HUONG-DAN-ANDROID-v4.6.txt. Không cần cấu hình/migration mới.
+
 CẬP NHẬT v4.5.0 — GOOGLE MAPS TRỰC TIẾP
 Xem HUONG-DAN-GOOGLE-MAPS-v4.5.txt và HUONG-DAN-ANDROID-v4.5.txt. Không cần cấu hình mới.
 

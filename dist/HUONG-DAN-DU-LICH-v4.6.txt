@@ -1,0 +1,28 @@
+SỔ SỰ KIỆN v4.6.0 — TRAVEL LITE
+
+Sổ du lịch > Chuyến đi > Lịch trình.
+- Mặc định ngày đang đi / ngày đầu có hoạt động; đổi ngày bằng 2 nút
+  hoặc chọn Tất cả ngày. Không sửa, xóa địa điểm khi lọc.
+- Google Maps: lựa chọn các điểm, phương tiện rồi mở tuyến.
+  Khi xem 1 ngày, các điểm ngày đó được chọn sẵn. Khi xem tất cả
+  ngày, có thể chọn điểm thủ công hoặc Chọn tất cả.
+- Link rút gọn chưa có tọa độ: Google Maps tìm theo tên/địa chỉ
+  khi mở nhiều điểm; kiểm tra vị trí. Chọn một điểm dùng link gốc.
+- Nếu nhiều điểm, sử dụng các chặng tối đa 5 điểm cho mobile web.
+- Nhập / AI: nhập Google Sheets, Excel, Word, PDF, ảnh, văn bản
+  hoặc lập/chỉnh lịch bằng AI như trước. Chỉ tải khi mở tính năng.
+- Bấm "..." để xem ghi chú, chi phí và link Maps từng điểm;
+  bấm tên để sửa. Tọa độ/đánh giá được gộp vào mục thu gọn.
+
+Đã bỏ tính tuyến trực tiếp, đề xuất giờ xuất phát theo ORS và bản đồ
+OpenStreetMap trong ứng dụng. Không còn tải ảnh nền bản đồ hay gọi ORS.
+Google Maps tự tính tuyến và thời gian sau khi mở link; không đồng bộ
+ETA từ Maps ngược vào lịch trình.
+
+Không đổi schema Supabase, không xóa tọa độ, lịch trình, chi phí,
+thành viên. Giữ AI Groq, import Google Sheets, offline và OTA.
+Không cần key hay Edge Function mới. Nếu Edge Function travel-route
+đã triển khai trước đây, app v4.6 không gọi tới nó.
+Chỉ xóa thủ công Edge Function travel-route và ORS_API_KEY trong
+Supabase nếu mọi thiết bị đều nâng cấp và không còn app khác sử dụng.
+Không xóa plan-travel, import-travel-sheet hoặc GROQ_API_KEY.

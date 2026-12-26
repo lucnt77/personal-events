@@ -1,3 +1,5 @@
+LỊCH SỬ PHIÊN BẢN — từ v4.6 đã bỏ tính tuyến trong app. Xem HUONG-DAN-DU-LICH-v4.6.txt.
+
 SỔ SỰ KIỆN v4.5.0 — GOOGLE MAPS TRỰC TIẾP
 versionCode 4500 | applicationId vn.sosukien.mobile | Java 17
 - Giữ nguyên Supabase, migration, Edge Function, OTA và khóa ký hiện tại.

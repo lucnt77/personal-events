@@ -1,3 +1,7 @@
+## v4.6.0 – Travel Lite
+
+Sổ du lịch ưu tiên thao tác và hiệu năng: chỉ Google Maps trực tiếp, bỏ tab bản đồ/tính tuyến trong ứng dụng và toàn bộ mã OpenStreetMap/ORS. Lịch trình theo ngày mặc định, điều hướng ngày, tùy chọn Tất cả ngày, nút Google Maps, mở rộng chi tiết theo nhu cầu, menu Nhập / AI tải động. Chỉ tải module du lịch khi vào trang, lập chỉ mục hoạt động/chi phí một lần theo dữ liệu. Giữ schema, tọa độ/link, chi phí, AI nhập/chỉnh lịch và OTA. Không cần migration hoặc cấu hình mới. Xem [hướng dẫn](dist/HUONG-DAN-DU-LICH-v4.6.txt).
+
 ## v4.5.0 – Google Maps trực tiếp
 
 Chọn địa điểm theo ngày hoặc toàn chuyến, mở Google Maps bằng URL chính thức (không cần AI, API key hay Edge Function). Giữ thứ tự lịch trình, có chế độ xe máy, chia chặng tối đa 5 điểm cho mobile web. Nếu có đủ Place ID thì có thể mở danh sách ghim. Giữ tính tuyến v4.4 như lựa chọn phụ, không đổi dữ liệu Supabase. Xem [hướng dẫn Google Maps](dist/HUONG-DAN-GOOGLE-MAPS-v4.5.txt) và [Android/OTA](dist/HUONG-DAN-ANDROID-v4.5.txt).

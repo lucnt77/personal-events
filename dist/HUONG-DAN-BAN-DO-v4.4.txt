@@ -1,3 +1,5 @@
+LỊCH SỬ PHIÊN BẢN — từ v4.6 đã bỏ tính tuyến trong app. Xem HUONG-DAN-DU-LICH-v4.6.txt.
+
 SỔ SỰ KIỆN v4.4.0 — SMART ROUTE & LỊCH TRÌNH GỌN
 
 1. Thiết lập một lần (chỉ tính tuyến/tra cứu online cần API)

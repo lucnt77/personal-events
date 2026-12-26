@@ -1,7 +1,25 @@
 // Google Maps URL generation is local, read-only and independent of the routing API.
 import {safeMap} from "./core.js";
-import {orderedStops} from "./travel-core.js";
-import {coordinateOK,mapLocation} from "./travel-route-core.js";
+import {orderedStops,parseCoords} from "./travel-core.js";
+export const coordinateOK=c=>!!c&&typeof c.lat==="number"&&typeof c.lon==="number"&&Number.isFinite(c.lat)&&Number.isFinite(c.lon)&&Math.abs(c.lat)<=85.05112878&&Math.abs(c.lon)<=180;
+export function mapLocation(link){
+ if(!link)return null;
+ try{
+  const u=new URL(safeMap(link));
+  if(["maps.app.goo.gl","goo.gl"].includes(u.hostname))return {kind:"short"};
+  if(/\/maps\/dir(?:\/|$)/.test(u.pathname)||u.searchParams.has("destination")||u.searchParams.has("origin"))return null;
+  for(const key of ["query","q"]){const q=u.searchParams.get(key);if(q){try{const c=parseCoords(q.replace(/^loc:/i,""));if(c)return {kind:"coords",coords:c}}catch{} }}
+  // !3d/!4d identifies the chosen pin; @lat,lon denotes the CAMERA, not the pin.
+  const decoded=decodeURIComponent(u.pathname);
+  const pairs=Array.from(decoded.matchAll(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/g),m=>m[1]+","+m[2]);
+  if(new Set(pairs).size===1)return {kind:"coords",coords:parseCoords(pairs[0])};
+  if(pairs.length>1)return null;
+  const named=decoded.match(/\/maps\/place\/([^/]+)/),q=u.searchParams.get("query")||u.searchParams.get("q")||(named?named[1].replace(/\+/g," "):"");
+  if(q&&!/^(?:place_id:|0x|cid:)/i.test(q)&&q.length<=300)return {kind:"query",query:q.trim()};
+ }catch{}
+ return null
+}
+
 export const GOOGLE_MODES={driving:"Ô tô", "two-wheeler":"Xe máy", walking:"Đi bộ", bicycling:"Xe đạp",transit:"Phương tiện công cộng"};
 const MAX_URL=2048;
 const BASE="https://www.google.com/maps/";
@@ -35,9 +53,11 @@ function directions(points,mode){
  if(middle.length){params.waypoints=middle.map(p=>p.query).join("|");if(middle.every(p=>p.placeId))params.waypoint_place_ids=middle.map(p=>p.placeId).join("|")}
  return url("dir/",params)
 }
-export function googlePlan(trip,ids,mode="driving"){
+export function googlePoints(trip){return orderedStops(trip).map(s=>googlePoint(s,trip.destination))}
+export function googlePlan(trip,ids,mode="driving"){return googlePlanFromPoints(googlePoints(trip),ids,mode)}
+export function googlePlanFromPoints(allPoints,ids,mode="driving"){
  if(!Object.hasOwn(GOOGLE_MODES,mode))mode="driving";
- const selected=new Set(ids),points=orderedStops(trip).filter(s=>selected.has(s.id)).map(s=>googlePoint(s,trip.destination));
+ const selected=new Set(ids),points=allPoints.filter(p=>selected.has(p.id));
  const n=points.length;const result={points,combined:null,legs:[],shortlist:null};
  if(!n)return result;
  if(n===1){result.combined=googleSearch(points[0]);return result}

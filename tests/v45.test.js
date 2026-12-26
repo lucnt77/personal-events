@@ -55,7 +55,7 @@ test("place IDs and shortlist only when complete",()=>{
 test("none selected; read-only integration and offline asset list",()=>{
  assert.deepEqual(googlePlan(trip([stop(1)]),[]),{points:[],combined:null,legs:[],shortlist:null});
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
- assert.match(read("android/app/build.gradle"),/versionCode 4500/);
+ assert.ok(Number(read("android/app/build.gradle").match(/versionCode (\d+)/)[1])>=4500);
  for(const f of ["travel-google-core.js","travel-google-ui.js"])assert.ok(read("dist/reminder-sw.js").includes(f));
  assert.match(read("dist/travel.js"),/openGooglePicker\(root/);
  assert.match(read("dist/travel-google-ui.js"),/nativeWidget\(\)\?"_self":"_blank"/)

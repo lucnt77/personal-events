@@ -127,7 +127,7 @@ public final class MainActivity extends Activity {
         settings.setAllowFileAccessFromFileURLs(false);settings.setAllowUniversalAccessFromFileURLs(false);
         // Map tiles honor server cache headers. App assets and private API requests remain no-store.
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString()+" SoSuKien/4.5.0");
+        settings.setUserAgentString(settings.getUserAgentString()+" SoSuKien/4.6.0");
         WebView.setWebContentsDebuggingEnabled(false);
         WebViewAssetLoader assetLoader=new WebViewAssetLoader.Builder().addPathHandler("/assets/",path->{
             if(path.contains(".."))return new WebResourceResponse("text/plain","UTF-8",null);

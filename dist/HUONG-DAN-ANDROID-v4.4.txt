@@ -1,3 +1,5 @@
+LỊCH SỬ PHIÊN BẢN — từ v4.6 đã bỏ tính tuyến trong app. Xem HUONG-DAN-DU-LICH-v4.6.txt.
+
 SỔ SỰ KIỆN v4.4.0 — SMART ROUTE
 versionCode 4400 | applicationId vn.sosukien.mobile | Java 17
 - Dùng project Supabase cũ, giữ migration v4.1 đã chạy, không migration mới.

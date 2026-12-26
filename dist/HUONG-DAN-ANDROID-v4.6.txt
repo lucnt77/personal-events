@@ -1,0 +1,15 @@
+SỔ SỰ KIỆN v4.6.0 — TRAVEL LITE
+versionCode 4600 | applicationId vn.sosukien.mobile | JDK 17
+Giữ Supabase, khóa ký và OTA cũ; không cần migration mới.
+- Giải nén SoSuKien-v4.6-source.zip vào repo, giữ .git.
+  Xóa ZIP cũ và các file đã rút khỏi bản mới (không cần xóa dữ liệu):
+  dist/travel-map.js, dist/travel-route-core.js, dist/travel-route-api.js,
+  dist/travel-route-ui.js, dist/travel-route-v4.4.ts.txt,
+  supabase/functions/travel-route/index.ts, tests/v44.test.js.
+  git add -A
+  git commit -m "feat: simplify travel and remove ORS v4.6"
+  git push
+- Workflow Deploy GitHub Pages có khóa ký đúng sẽ phát hành bộ cập nhật.
+  Cài đặt > Kiểm tra cập nhật, không gỡ app cũ. Có thể cài đè APK
+  ký cùng khóa (Actions > Build Android APK). Không dùng debug để cập nhật.
+Xem HUONG-DAN-DU-LICH-v4.6.txt.
