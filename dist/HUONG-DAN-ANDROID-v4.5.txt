@@ -1,0 +1,14 @@
+SỔ SỰ KIỆN v4.5.0 — GOOGLE MAPS TRỰC TIẾP
+versionCode 4500 | applicationId vn.sosukien.mobile | Java 17
+- Giữ nguyên Supabase, migration, Edge Function, OTA và khóa ký hiện tại.
+- Không cần API key mới để mở Google Maps; chức năng Smart Route cũ vẫn tùy chọn.
+- Giải nén SoSuKien-v4.5-source.zip vào repo hiện tại, giữ .git; xóa ZIP bản cũ.
+  git add -A
+  git commit -m "feat: Google Maps selected travel stops v4.5"
+  git push
+- Workflow Deploy GitHub Pages có cấu hình ký cũ sẽ tạo bản cập nhật
+  versionCode 4500. Cài đặt > Kiểm tra cập nhật; không gỡ APK cũ.
+- Nếu cần APK riêng: Actions > Build Android APK > Run workflow, tải artifact
+  SoSuKien-Android-Signed. Cài đè bằng APK ký cùng khóa cũ, không dùng debug.
+- Trên điện thoại, mở Sổ du lịch > Lịch trình > Chọn điểm · Maps;
+  Android sẽ chuyển link HTTPS sang ứng dụng phù hợp (Maps hoặc browser).

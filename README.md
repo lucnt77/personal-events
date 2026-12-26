@@ -1,3 +1,7 @@
+## v4.5.0 – Google Maps trực tiếp
+
+Chọn địa điểm theo ngày hoặc toàn chuyến, mở Google Maps bằng URL chính thức (không cần AI, API key hay Edge Function). Giữ thứ tự lịch trình, có chế độ xe máy, chia chặng tối đa 5 điểm cho mobile web. Nếu có đủ Place ID thì có thể mở danh sách ghim. Giữ tính tuyến v4.4 như lựa chọn phụ, không đổi dữ liệu Supabase. Xem [hướng dẫn Google Maps](dist/HUONG-DAN-GOOGLE-MAPS-v4.5.txt) và [Android/OTA](dist/HUONG-DAN-ANDROID-v4.5.txt).
+
 ## v4.4.0 – Smart Route
 
 Lịch trình gọn, tuyến đường thực tế (HeiGIT), km/phút và giờ xuất phát đề xuất, cảnh báo đi vòng, so sánh thứ tự có xác nhận. Xem [hướng dẫn bản đồ](dist/HUONG-DAN-BAN-DO-v4.4.txt) và [Android/OTA](dist/HUONG-DAN-ANDROID-v4.4.txt). Cần một Edge Function mới và ORS API key; không đổi schema Supabase.

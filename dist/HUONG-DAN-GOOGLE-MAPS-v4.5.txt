@@ -1,0 +1,24 @@
+SỔ SỰ KIỆN v4.5.0 — GOOGLE MAPS TRỰC TIẾP
+
+1. Sổ du lịch > chọn chuyến > Lịch trình > Chọn điểm · Maps.
+   Hoặc bấm Google Maps ngay tại tiêu đề từng ngày (chọn sẵn cả ngày).
+2. Lọc ngày, tích các địa điểm; Chọn tất cả áp dụng cho ngày đang xem,
+   Bỏ tất cả bỏ chọn toàn bộ. Có thể chọn xuyên nhiều ngày.
+3. Chọn phương tiện (ô tô, xe máy, đi bộ, xe đạp, công cộng).
+4. Mở Google Maps để Google tự tính tuyến theo thứ tự lịch trình.
+   Chọn 1 điểm sẽ mở địa điểm trực tiếp; nếu có link gốc sẽ dùng link đó.
+   Từ 2 điểm dùng URL chỉ đường. Không gửi yêu cầu tới AI hay ORS.
+5. Mobile web hỗ trợ tối đa 3 điểm trung gian (5 điểm tổng). Nếu nhiều
+   điểm, mở từng chặng (điểm cuối chặng trước là điểm đầu chặng sau).
+   Có nút mở cả tuyến nếu <=11 điểm và URL đủ ngắn; nền tảng có thể bỏ
+   điểm trung gian. Một số phương tiện/sản phẩm không hỗ trợ điểm dừng.
+6. Ưu tiên tọa độ đã lưu, tọa độ từ link Maps và Place ID hợp lệ.
+   Link rút gọn chưa có tọa độ/Place ID: tuyến sẽ tìm bằng tên + địa chỉ
+   + nơi đến. Kiểm tra lại vị trí trên Maps; mở một điểm riêng để xem link gốc.
+   Nếu mọi điểm có Place ID, có thêm danh sách ghim (tối đa 20 điểm).
+7. Không thay đổi ngày giờ, dữ liệu hay chi phí; không migration, không
+   Edge Function mới. Chỉ khi mở link thì thông tin các điểm chọn mới
+   được chuyển sang Google Maps. Cần kết nối để Google tính tuyến.
+   Bản đồ tính tuyến cũ vẫn hoạt động nếu đã cấu hình ORS.
+
+Tài liệu URL: https://developers.google.com/maps/documentation/urls/get-started
