@@ -1,3 +1,6 @@
+CẬP NHẬT v4.2.0 — AI LẬP LỊCH DU LỊCH
+Không cần migration mới nếu đã chạy v4.1. Triển khai Edge Function plan-travel theo HUONG-DAN-AI-v4.2.txt. Hướng dẫn APK: HUONG-DAN-ANDROID-v4.2.txt.
+
 CẬP NHẬT v4.1.0 — SỔ DU LỊCH
 Nếu đã dùng v4.0: chạy migration-v4.1.sql. Giữ project, tài khoản, khóa ký OTA. Xem HUONG-DAN-ANDROID-v4.1.txt.
 

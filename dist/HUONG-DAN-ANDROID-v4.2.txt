@@ -1,0 +1,16 @@
+SỔ SỰ KIỆN v4.2.0 — AI TRAVEL PLANNER
+versionCode 4200 | applicationId vn.sosukien.mobile | Java 17
+
+1. Giữ Supabase hiện tại. Nếu chưa chạy migration-v4.1.sql, chạy v4.0 trước
+   (nếu còn thiếu), rồi v4.1. v4.2 không yêu cầu migration mới.
+2. Bật AI qua HUONG-DAN-AI-v4.2.txt (Edge Function plan-travel, dùng key Groq cũ).
+   Không triển khai được vẫn dùng chức năng tạo prompt + nhập JSON.
+3. Giải nén SoSuKien-v4.2-source.zip vào repo hiện tại, giữ .git và cấu hình
+   ký APK, GitHub Secrets, Supabase project. Xóa ZIP source cũ khỏi dist.
+   git add .
+   git commit -m "feat: AI travel planner v4.2"
+   git push origin main
+4. Chờ workflow Deploy GitHub Pages và APK thành công. Kiểm tra
+   updates/latest.json có versionCode 4200. Mở app > Cài đặt > Kiểm tra cập nhật.
+   Không gỡ APK hoặc đổi chữ ký; xác nhận cài cập nhật Android.
+5. Kiểm tra tạo sườn, sửa lịch, nhập JSON và bảo vệ dữ liệu đã chi trên máy thật.

@@ -1,3 +1,8 @@
+## v4.2.0 – AI Travel Planner
+- New authenticated Groq Edge Function `supabase/functions/plan-travel/index.ts`; existing Groq key and authorized User IDs can be reused.
+- AI outline, detailed plan, paste itinerary, natural-language edits; validate and individually confirm before atomic saving with archive. No AI access to expenses, members or other modules.
+- External JSON import works without a configured AI endpoint. Use `dist/HUONG-DAN-AI-v4.2.txt` for deployment. No v4.2 SQL migration; v4.1 required.
+
 # Sổ Sự Kiện v4.1.0 — Travel Edition
 
 **Nâng cấp v4.0 → v4.1:** Chạy [migration-v4.1.sql](supabase/migration-v4.1.sql) một lần sau khi đã chạy migration v4.0. Không tạo tài khoản/project mới. Mở **Sổ du lịch** trong menu. [Hướng dẫn v4.1](dist/HUONG-DAN-ANDROID-v4.1.txt).

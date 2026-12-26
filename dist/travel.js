@@ -4,6 +4,8 @@ import {transient} from "./sync-v4.js";
 import {nativeSaveBlob} from "./widget-bridge.js";
 import {STOP_TYPES,EXPENSE_TYPES,TRIP_LIMITS,money,newId,tripInfo,tripDefaults,tripStatus,checkSize,memberName,memberInUse,checkedStop,orderedStops,visitedPlaces,checkedExpense,expenseSummary,settlements,checkedTransfer,stopMapURL,routeLinks,copySettlement,travelCSV,validateTripDates} from "./travel-core.js";
 import {mountTravelMap} from "./travel-map.js";
+import {AI_MODES,AI_MAX_PROMPT,planContext,proposal,applyProposal,parsePlanJSON,copyPrompt} from "./travel-ai-core.js";
+import {requestTravelPlan} from "./travel-ai.js";
 
 const statusNames={planned:"Sắp đi",active:"Đang đi",finished:"Đã kết thúc"};
 const icons={food:"🍜",sight:"📍",stay:"🏨",transport:"🚗",shopping:"🛍",activity:"🎟",other:"•"};
@@ -61,7 +63,7 @@ export function mountTravel(root,{cloud,today,toast,onDirty=()=>{},onCalendar=()
  function daySelect(t){const days=[...new Set(t.stops.map(s=>s.date))].sort();return '<select id="tripDay" aria-label="Chọn ngày">'+opt("all","Tất cả ngày",day==="all")+days.map(d=>opt(d,"Ngày "+(dayDiff(d,t.start)+1)+" · "+fmt(d),day===d)).join("")+'</select>'}
  function timeline(t){
  const list=shownStops(t),days=[...new Set(list.map(s=>s.date))];
- return '<div class="trip-section-head"><div><h2>Lịch trình từng ngày</h2><p>'+t.stops.length+' hoạt động · '+t.stops.filter(s=>s.visited).length+' đã check-in</p></div><div class="trip-actions">'+daySelect(t)+action("＋ Hoạt động","new-stop","","primary")+'</div></div>'+(days.length?days.map(d=>{const entries=list.filter(s=>s.date===d);return '<section class="trip-day"><div class="trip-day-heading"><div><span>Ngày '+(dayDiff(d,t.start)+1)+'</span><strong>'+fmt(d)+'</strong></div><small>'+entries.filter(s=>s.visited).length+'/'+entries.length+' đã ghé</small></div><div class="trip-timeline">'+entries.map(s=>stopCard(s,t)).join("")+'</div></section>'}).join(""):empty("Chưa có hoạt động","Thêm quán ăn, khách sạn, vé tham quan, địa điểm check-in hoặc lịch di chuyển."));
+ return '<div class="trip-section-head"><div><h2>Lịch trình từng ngày</h2><p>'+t.stops.length+' hoạt động · '+t.stops.filter(s=>s.visited).length+' đã check-in</p></div><div class="trip-actions">'+daySelect(t)+action("＋ Hoạt động","new-stop")+action("✦ AI lập lịch","ai-plan","","primary")+'</div></div>'+(days.length?days.map(d=>{const entries=list.filter(s=>s.date===d);return '<section class="trip-day"><div class="trip-day-heading"><div><span>Ngày '+(dayDiff(d,t.start)+1)+'</span><strong>'+fmt(d)+'</strong></div><small>'+entries.filter(s=>s.visited).length+'/'+entries.length+' đã ghé</small></div><div class="trip-timeline">'+entries.map(s=>stopCard(s,t)).join("")+'</div></section>'}).join(""):empty("Chưa có hoạt động","Thêm quán ăn, khách sạn, vé tham quan, địa điểm check-in hoặc lịch di chuyển."));
  }
  function stopCard(s,t){
   const es=t.expenses.filter(e=>e.stopId===s.id),total=es.reduce((n,e)=>n+e.amount,0);
@@ -105,6 +107,52 @@ export function mountTravel(root,{cloud,today,toast,onDirty=()=>{},onCalendar=()
   const saved=old?await cloud.tableUpdate(HUB,old.id,old.revision,{data},archive):await cloud.tableInsert(HUB,{kind:"trip",data});
   if(!connected())return;rows=[...rows.filter(r=>r.id!==saved.id),saved];active=saved.id;remember();toast(cloud.sync.error?"Đã lưu cục bộ, đồng bộ bị dừng: "+cloud.sync.error:cloud.sync.pending?"Đã lưu trên thiết bị, chờ đồng bộ.":"Đã lưu chuyến đi.");
  }
+ function aiEditor(){
+  if(modal?.open||busy||!row())return;
+  const baseRow=row(),base=structuredClone(baseRow.data),initialDay=day==="all"?null:day,baseJson=JSON.stringify(base);
+  const d=document.createElement("dialog");d.className="trip-dialog trip-ai-dialog";
+  d.innerHTML='<div class="modal-head"><div><h2>AI lập lịch du lịch</h2><small>'+h(base.destination||base.name)+'</small></div><button type="button" class="icon-btn" data-ai-close aria-label="Đóng">×</button></div><div class="trip-editor-body"><div class="trip-ai-intro"><p>Tạo sườn, lên lịch chi tiết, dán lịch trình hoặc chỉnh sửa bằng tiếng Việt.</p></div><div class="field"><label>Nhiệm vụ <select name="mode">'+Object.entries(AI_MODES).map(([k,v])=>opt(k,v,k===(base.stops.length?"edit":"outline"))).join("")+'</select></label></div><div class="fields">'+field("Từ ngày",dateInput("start",initialDay||base.start,base.start,base.end))+field("Đến ngày",dateInput("end",initialDay||base.end,base.start,base.end))+'</div><div class="field"><label>Yêu cầu / bản thảo<textarea name="prompt" rows="5" maxlength="'+AI_MAX_PROMPT+'" placeholder="Ví dụ: Hãy sửa lịch trình ngày 30/12/2026 buổi sáng đi chơi công viên thành đi ăn sáng."></textarea></label><div class="trip-ai-examples"><button type="button" class="secondary" data-ai-example="outline">Tạo sườn</button><button type="button" class="secondary" data-ai-example="detail">Lịch chi tiết</button><button type="button" class="secondary" data-ai-example="import">Dán bản thảo</button></div></div><label class="trip-ai-consent"><input type="checkbox" name="consent"> Tôi đồng ý gửi yêu cầu, nơi đến, ngày và danh sách hoạt động trong phạm vi chọn qua Supabase đến Groq. Không gửi thông tin chi phí, thành viên, mật khẩu hay ghi chú đã lưu.</label><div class="trip-ai-buttons"><button type="button" class="primary" data-ai-generate>✦ Yêu cầu AI</button><button type="button" class="secondary" data-ai-copy>Sao chép prompt</button></div><details class="trip-ai-manual"><summary>Nhập JSON từ ChatGPT / AI khác</summary><p>Dùng nút Sao chép prompt, gửi cho AI bạn chọn, rồi dán nguyên JSON kết quả vào đây. Dùng chế độ và ngày giống lúc sao chép.</p><textarea name="delivery" rows="4" maxlength="120000" placeholder="Dán JSON kết quả tại đây"></textarea><button type="button" data-ai-import class="secondary">Đọc bản thảo JSON</button><div data-ai-prompt hidden><label>Prompt để sao chép thủ công<textarea name="copied" readonly rows="4"></textarea></label></div></details><p class="trip-ai-status" role="status" aria-live="polite"></p><div class="error-banner" data-ai-error hidden role="alert"></div><section data-ai-preview hidden></section><p class="trip-form-hint">AI không tra cứu trực tiếp bản đồ hoặc giờ mở cửa. Xác minh địa điểm, giờ và địa chỉ trước khi lưu.</p><a href="HUONG-DAN-AI-v4.2.txt" class="trip-ai-help" target="_blank" rel="noopener">Hướng dẫn bật AI và quyền riêng tư</a></div><div class="modal-footer"><button class="secondary" data-ai-close type="button">Đóng</button><button class="primary" data-ai-apply type="button" disabled>Lưu thay đổi đã chọn</button></div>';
+  root.append(d);modal=d;d.showModal();
+  const $=sel=>d.querySelector(sel),mode=$('[name="mode"]'),start=$('[name="start"]'),end=$('[name="end"]'),prompt=$('[name="prompt"]'),consent=$('[name="consent"]'),preview=$('[data-ai-preview]'),err=$('[data-ai-error]'),status=$('.trip-ai-status'),apply=$('[data-ai-apply]'),generate=$('[data-ai-generate]');
+  let current=null,controller=null,running=false,applying=false;
+  const alive=()=>connected()&&d.isConnected&&d.open;
+  const showError=e=>{if(!alive())return;err.textContent=e.message||String(e);err.hidden=false;status.textContent=""};
+  const clearError=()=>{err.hidden=true;err.textContent=""};
+  const invalidate=()=>{current=null;preview.hidden=true;preview.innerHTML="";apply.disabled=true;status.textContent="";clearError()};
+  const requestContext=()=>planContext(base,mode.value,prompt.value,start.value,end.value);
+  const stillCurrent=()=>{const now=row();return alive()&&now?.id===baseRow.id&&Number(now.revision)===Number(baseRow.revision)&&JSON.stringify(now.data)===baseJson};
+  const stopSummary=s=>'<div><strong>'+h(fmt(s.date)+' · '+(s.time||"Chưa đặt giờ")+' · '+s.name)+'</strong><small>'+h(STOP_TYPES[s.category]||"Khác")+(s.address?' · '+h(s.address):' · Chưa có địa chỉ')+'</small>'+(s.notes?'<small>'+h(s.notes)+'</small>':'')+(s.estimate!=null?'<small>Dự kiến (đã lưu): '+money(s.estimate)+'</small>':'')+'</div>';
+  function setRunning(v){running=v;generate.disabled=v;generate.textContent=v?"Đang phân tích…":"✦ Yêu cầu AI";for(const el of [mode,start,end,prompt,$('[data-ai-copy]'),$('[data-ai-import]'),$('[name="delivery"]'),...d.querySelectorAll('[data-ai-example]')])el.disabled=v;apply.disabled=v||!current?.changes.length}
+  function showPlan(result,ctx){
+   if(!stillCurrent())throw Error("Lịch trình đã đổi. Đóng và mở lại AI để lấy dữ liệu mới.");
+   current=proposal(result,base,ctx);preview.hidden=false;status.textContent="";
+   const changes=current.changes;preview.innerHTML='<h3>Xem trước '+changes.length+' thay đổi</h3>'+(current.message?'<p class="trip-note">'+h(current.message)+'</p>':'')+(changes.length?'<div class="trip-ai-review-top"><small>Chỉ lưu mục được chọn. Các thay đổi có thể khôi phục từ Thùng rác.</small><button type="button" class="secondary" data-ai-all>Chọn / bỏ tất cả</button></div><div class="trip-ai-review">'+changes.map((c,i)=>'<article class="trip-ai-change '+c.action+'"><label><input type="checkbox" name="include" value="'+i+'" checked><strong>'+({add:"Thêm",update:"Sửa",remove:"Xóa"}[c.action])+'</strong></label>'+(c.before?'<div class="trip-ai-before"><small>Trước</small>'+stopSummary(c.before)+'</div>':'')+(c.after?'<div class="trip-ai-after"><small>'+(c.before?"Sau":"Hoạt động mới")+'</small>'+stopSummary(c.after)+'</div>':'')+(c.before&&c.after&&(c.before.name!==c.after.name||c.before.address!==c.after.address)?'<small>Đổi địa điểm: ghim/link Maps cũ được bỏ. Chi phí dự kiến cũ (nếu có) được giữ.</small>':'')+'</article>').join("")+'</div>':'<p>Không có thay đổi để lưu. Hãy bổ sung yêu cầu hoặc thu hẹp phạm vi.</p>');
+   const count=()=>{const n=preview.querySelectorAll('[name="include"]:checked').length;apply.disabled=running||!n;apply.textContent=n?"Lưu "+n+" thay đổi":"Lưu thay đổi đã chọn"};
+   preview.onchange=count;const all=preview.querySelector('[data-ai-all]');if(all)all.onclick=()=>{const boxes=[...preview.querySelectorAll('[name="include"]')],next=boxes.some(x=>!x.checked);boxes.forEach(x=>x.checked=next);count()};count();preview.scrollIntoView({block:"nearest"});
+  }
+  d.querySelectorAll('[data-ai-close]').forEach(b=>b.onclick=()=>{if(!applying)d.close()});
+  d.addEventListener("cancel",e=>{if(applying)e.preventDefault()});
+  d.addEventListener("close",()=>{controller?.abort();if(modal===d)modal=null;d.remove()},{once:true});
+  const placeholders={outline:"Ví dụ: Đà Lạt 3 ngày 2 đêm, ưu tiên quán cà phê đẹp và ẩm thực địa phương, đi ít điểm.",detail:"Ví dụ: Lập lịch từng ngày có khung giờ, ăn sáng, tham quan, nghỉ trưa, ăn tối, di chuyển hợp lý.",import:"Dán nguyên văn lịch trình đã có (ngày, giờ, địa điểm, ghi chú).",edit:"Ví dụ: Hãy sửa lịch trình ngày 30/12/2026 buổi sáng đi chơi công viên thành đi ăn sáng."};
+  mode.addEventListener("change",()=>{prompt.placeholder=placeholders[mode.value];invalidate()});prompt.placeholder=placeholders[mode.value];if(mode.value==="outline"&&base.destination)prompt.value="Hãy tạo sườn lịch trình cho "+base.destination+". Ưu tiên ăn uống, tham quan và thời gian nghỉ hợp lý.";
+  for(const el of [start,end,prompt])el.addEventListener("input",invalidate);
+  d.querySelectorAll("[data-ai-example]").forEach(b=>b.onclick=()=>{mode.value=b.dataset.aiExample;prompt.placeholder=placeholders[mode.value];if(mode.value==="outline"||mode.value==="detail")prompt.value=(mode.value==="outline"?"Hãy tạo sườn lịch trình ":"Hãy viết lịch trình chi tiết theo giờ ")+(base.destination?"cho "+base.destination+".":"cho chuyến đi này.")+" Sắp xếp thời gian hợp lý, có ăn uống, tham quan và nghỉ ngơi.";else prompt.value="";invalidate();prompt.focus()});
+  generate.onclick=async()=>{
+   if(running||applying)return;invalidate();
+   try{const ctx=requestContext();if(!consent.checked)throw Error("Chọn đồng ý gửi dữ liệu cho Groq trước khi dùng AI.");if(cloud.sync.offline||navigator.onLine===false)throw Error("AI cần Internet. Bạn vẫn có thể nhập JSON đã chuẩn bị.");controller=new AbortController();setRunning(true);status.textContent="Đang gửi yêu cầu, có thể mất khoảng một phút…";
+    const result=await requestTravelPlan(ctx.payload,cloud,{signal:controller.signal});if(alive())showPlan(result,ctx)
+   }catch(e){if(e.name!=="AbortError")showError(e)}finally{if(alive())setRunning(false);controller=null}
+  };
+  $('[data-ai-copy]').onclick=async()=>{if(running||applying)return;clearError();try{const ctx=requestContext(),str=copyPrompt(ctx);try{await navigator.clipboard.writeText(str);status.textContent="Đã sao chép prompt. Dán vào AI bạn chọn, rồi nhập JSON kết quả."}catch{const manual=$('.trip-ai-manual');manual.open=true;$('[data-ai-prompt]').hidden=false;$('[name="copied"]').value=str;$('[name="copied"]').select();status.textContent="Sao chép prompt trong ô bên dưới."}}catch(e){showError(e)}};
+  $('[data-ai-import]').onclick=()=>{if(running||applying)return;invalidate();try{showPlan(parsePlanJSON($('[name="delivery"]').value),requestContext())}catch(e){showError(e)}};
+  apply.onclick=async()=>{
+   if(!current||running||applying)return;clearError();
+   try{if(!stillCurrent())throw Error("Lịch trình đã đổi. Đóng và mở lại AI.");const selected=[...preview.querySelectorAll('[name="include"]:checked')].map(el=>current.changes[Number(el.value)]);if(!selected.length)return;
+    const next=applyProposal(trip(),selected);applying=true;busy=true;onDirty(true);d.querySelectorAll("button,input,select,textarea").forEach(el=>el.disabled=true);
+    await saveTrip(next,true);day="all";tab="timeline";d.close();if(connected())render();
+   }catch(e){showError(e)}finally{if(applying){applying=false;busy=false;onDirty(false);if(alive()){d.querySelectorAll("button,input,select,textarea").forEach(el=>el.disabled=false);apply.disabled=!current?.changes.length}}}
+  };
+ }
  function tripEditor(edit=false){
   const t=edit?trip():{start:today(),end:today(),name:"",destination:"",budget:"",notes:""};
   showDialog(edit?"Sửa chuyến đi":"Tạo chuyến đi",field("Tên chuyến đi *",input("name",t.name,'required maxlength="120" placeholder="Ví dụ: Đà Lạt cuối tuần"'))+field("Nơi đến",input("destination",t.destination,'maxlength="240" placeholder="Thành phố, khu vực..."'))+'<div class="fields">'+field("Ngày đi *",dateInput("start",t.start))+field("Ngày về *",dateInput("end",t.end))+'</div>'+field("Ngân sách dự kiến (VNĐ)",numberInput("budget",t.budget))+field("Ghi chú chung",textarea("notes",t.notes)),async fd=>{const data=tripInfo(Object.fromEntries(fd));if(!edit){active=null;tab="timeline";day="all";await saveTrip(tripDefaults(data))}else await saveTrip(validateTripDates(t,data));},edit?async()=>{if(!confirm("Chuyển toàn bộ chuyến đi, lịch trình và chi phí vào thùng rác?"))return false;const old=row();await cloud.tableDelete(HUB,old.id,old.revision);rows=rows.filter(r=>r.id!==old.id);active=null;tab="timeline";toast(cloud.sync.pending?"Đã xóa cục bộ, chờ đồng bộ.":"Đã chuyển vào thùng rác.")}:null);
@@ -142,6 +190,7 @@ export function mountTravel(root,{cloud,today,toast,onDirty=()=>{},onCalendar=()
    if(a==="tab"){tab=id;remember();render();return}
    if(a==="calendar")return onCalendar(t);
    if(a==="edit-trip")return tripEditor(true);
+   if(a==="ai-plan")return aiEditor();
    if(a==="new-stop")return stopEditor(null);
    if(a==="edit-stop")return stopEditor(t.stops.find(s=>s.id===id));
    if(a==="visit")return quickSave({...t,stops:t.stops.map(s=>s.id===id?{...s,visited:!s.visited}:s)});

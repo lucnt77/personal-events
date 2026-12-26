@@ -1,0 +1,58 @@
+SỔ SỰ KIỆN v4.2.0 — AI LẬP LỊCH DU LỊCH
+Dùng lại Groq API key của AI đọc thiệp; không nhập secret vào app hoặc GitHub.
+
+A. CÀI ĐẶT MỘT LẦN TRÊN SUPABASE
+1. Mở Supabase Dashboard, project hiện tại, Edge Functions.
+2. Chọn Deploy a new function > Via Editor. Đặt tên CHÍNH XÁC plan-travel.
+3. Thay toàn bộ nội dung index.ts bằng nội dung file:
+   supabase/functions/plan-travel/index.ts
+   (hoặc dist/plan-travel-v4.2.ts.txt – cùng nội dung, dễ tải/copy).
+4. Deploy. Giữ scan-wedding như hiện tại, không sửa/xóa hàm cũ.
+5. Vào Edge Functions > Secrets. Nếu AI đọc thiệp đã hoạt động, giữ
+   GROQ_API_KEY và OCR_ALLOWED_USER_IDS như trước. plan-travel sử dụng lại.
+   Có thể đặt TRAVEL_AI_ALLOWED_USER_IDS = UUID tài khoản Supabase của bạn
+   (nhiều UUID cách nhau dấu phẩy) nếu muốn danh sách riêng.
+   Không dùng email thay cho User ID. Không gửi mã bí mật vào chat.
+   TRAVEL_AI_MODEL tùy chọn: openai/gpt-oss-120b (mặc định) hoặc
+   openai/gpt-oss-20b. Hạn mức phụ thuộc tài khoản Groq, không đảm bảo miễn phí.
+6. Giữ Verify JWT nếu phiên đăng nhập hoạt động. Nếu gateway trả 401 với
+   JWT ký mới, có thể tắt Verify JWT RIÊNG cho plan-travel; handler vẫn tự
+   xác minh bearer token với Supabase Auth và kiểm tra UUID allowlist trước
+   khi gọi Groq. Không tắt xác thực của handler.
+7. Mở Sổ du lịch > chọn chuyến > Lịch trình > AI lập lịch.
+   Chọn Tạo sườn hoặc Lập lịch chi tiết, phạm vi ngày, nhập yêu cầu, đồng ý
+   gửi dữ liệu và bấm Yêu cầu AI. Nếu có bản xem trước hợp lệ, API hoạt động.
+   404: chưa deploy đúng tên; 403: kiểm tra User ID; 503: kiểm tra Secrets;
+   429: hết hạn mức Groq; lỗi dữ liệu: thử ít ngày/yêu cầu rõ hơn.
+
+B. SỬ DỤNG
+- Tạo sườn: AI gợi ý 2–4 hoạt động/ngày; bạn có thể chỉnh từng mục.
+- Lập lịch chi tiết: gợi ý thời gian, ăn uống, nghỉ ngơi, di chuyển.
+- Nhập bản thảo: dán lịch trình đã có, có thể là văn bản nhiều ngày.
+- Chỉnh sửa: ví dụ “Hãy sửa lịch trình ngày 30/12/2026 buổi sáng đi chơi
+  công viên thành đi ăn sáng”. Ngày phải thuộc chuyến đi; AI thấy các hoạt
+  động trong phạm vi ngày. Nếu không rõ mục nào, hãy nêu giờ/tên cụ thể.
+- Xem trước từng thêm/sửa/xóa, bỏ chọn mục không muốn rồi Lưu thay đổi đã chọn.
+  AI chỉ sửa lịch trình. Không được tự sửa hoạt động đã check-in, được đánh giá
+  hoặc có khoản chi liên kết. Không đụng đến người tham gia, tiền, tài khoản.
+  Thay tên/địa chỉ sẽ bỏ Maps cũ để tránh dẫn nhầm; kiểm tra lại địa điểm.
+- Thao tác đã lưu giữ bản trước trong Thùng rác theo cơ chế revision v4.1;
+  nếu dữ liệu đổi tiếp thì không tự khôi phục đè bản mới.
+- Chọn tối đa 40 thay đổi mỗi yêu cầu, phạm vi ngày nằm trong chuyến đi.
+- AI không tra cứu web thực tế, không đảm bảo địa chỉ, điểm mở cửa hay giá vé.
+  Địa điểm và thời gian do AI gợi ý cần xác nhận trước khi đi.
+
+C. DÙNG KHI CHƯA CÓ API / HẾT HẠN MỨC
+Chọn nhiệm vụ, phạm vi, yêu cầu > Sao chép prompt. Dán sang ChatGPT hoặc AI
+bạn chọn (chú ý dữ liệu gửi bên ngoài). Sao chép toàn bộ JSON trả về rồi dán
+vào Nhập JSON từ ChatGPT / AI khác > Đọc bản thảo JSON > kiểm tra > Lưu.
+Cùng chế độ và ngày ban đầu, không thay đổi lịch trình giữa lúc sao chép và nhập.
+Có thể nhập JSON thủ công khi offline nếu dữ liệu chuyến đi đã đồng bộ trước đó.
+
+D. QUYỀN RIÊNG TƯ
+Chỉ khi chọn đồng ý và bấm Yêu cầu AI mới gửi yêu cầu, nơi đến, phạm vi ngày,
+và các trường tên/giờ/ngày/danh mục/địa chỉ hoạt động trong phạm vi đó tới Groq.
+Không gửi chi phí, danh sách thành viên, ghi chú đã lưu, tọa độ, mật khẩu/vault,
+token đăng nhập hay dữ liệu module khác tới Groq. Không đưa thông tin nhạy cảm
+vào yêu cầu. API trực tiếp không hoạt động offline; nhập và lưu JSON dùng
+đồng bộ v4.1. Không cần migration mới.

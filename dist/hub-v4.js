@@ -63,7 +63,7 @@ export async function backupV4(cloud,today){
  const paths=new Set([...data.personal_events,...data.personal_trash.filter(r=>r.source_table==="personal_events").map(r=>r.snapshot)].map(e=>e.invitation_path).filter(Boolean));
  let size=0;for(const path of paths){const blob=await cloud.downloadInvitation(path);size+=blob.size;if(size>100*1024*1024)throw Error("Ảnh thiệp vượt 100 MB; sao lưu riêng theo từng đợt.");files["invitations/"+path.split("/").pop()]=new Uint8Array(await blob.arrayBuffer())}
  files["preferences.json"]=enc.encode(JSON.stringify({dashboard:data.personal_hub_records.find(r=>r.kind==="dashboard")?.data.order??null},null,2));
- files["manifest.json"]=enc.encode(JSON.stringify({version:"4.1.0",created_at:new Date().toISOString(),owner:cloud.user.id,tables:Object.fromEntries(tables.map(t=>[t,data[t].length])),images:paths.size,files:Object.keys(files)},null,2));
+ files["manifest.json"]=enc.encode(JSON.stringify({version:"4.2.0",created_at:new Date().toISOString(),owner:cloud.user.id,tables:Object.fromEntries(tables.map(t=>[t,data[t].length])),images:paths.size,files:Object.keys(files)},null,2));
  const bytes=zipStored(files);const blob=new Blob([bytes],{type:"application/zip"});const name="SoSuKien-backup-"+today+".zip";
  if(nativeWidget()){if(blob.size>16*1024*1024)throw Error("ZIP lớn hơn 16 MB. Mở website trên máy tính để sao lưu.");if(nativeSaveBlob(blob,name))return}
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
